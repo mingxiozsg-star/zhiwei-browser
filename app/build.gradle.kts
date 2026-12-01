@@ -96,8 +96,6 @@ implementation(libs.androidx.material.icons)
     // Miuix：MIUI / HyperOS 风格组件库（Compose Multiplatform）
     implementation(libs.miuix.ui)
     implementation(libs.miuix.preference)
-    implementation(libs.miuix.blur)
-    implementation(libs.miuix.squircle)
 
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.junit)

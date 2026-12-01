@@ -37,8 +37,8 @@ zxing-embedded = { group = "com.journeyapps", name = "zxing-android-embedded", v
 miuix-ui = { group = "top.yukonga.miuix.kmp", name = "miuix-ui", version.ref = "miuix" }
 miuix-preference = { group = "top.yukonga.miuix.kmp", name = "miuix-preference", version.ref = "miuix" }
 # 注意：miuix-icons-symbol 从 0.9.5 才开始发布，0.9.4 无此构件，故不引入（图标继续用 material-icons-core）
-miuix-blur = { group = "top.yukonga.miuix.kmp", name = "miuix-blur", version.ref = "miuix" }
-miuix-squircle = { group = "top.yukonga.miuix.kmp", name = "miuix-squircle", version.ref = "miuix" }
+# 注意：miuix-blur / miuix-squircle 未被代码使用，且 blur 的 AndroidManifest 声明 minSdk 33，
+#       引入会将本项目 minSdk 从 24 强抬到 33，故不引入。
 miuix-nav = { group = "top.yukonga.miuix.kmp", name = "miuix-nav", version.ref = "miuix" }
 
 [plugins]

@@ -28,6 +28,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.launch
 import com.java.myapplication.ui.AiSheet
 import com.java.myapplication.ui.BookmarksScreen
 import com.java.myapplication.ui.BrowserScreen
@@ -83,6 +85,28 @@ class MainActivity : ComponentActivity() {
         Settings.init(this)
         Store.init(this)
         vm = ViewModelProvider(this)[BrowserViewModel::class.java]
+
+        // 用户脚本 / 插件 / MCP 三套扩展体系初始化
+        com.java.myapplication.userscript.ScriptStore.init(this)
+        com.java.myapplication.userscript.UserscriptEngine.warmUp(this)
+        com.java.myapplication.plugin.PluginStore.init(this)
+        com.java.myapplication.mcp.McpStore.init(this)
+
+        // 用户脚本要开新标签页 / 加下载，接到浏览器现有能力上
+        com.java.myapplication.userscript.ScriptCallback.onOpenTab = { url, active ->
+            if (url.isNotBlank()) vm.addTab(this, url, background = !active)
+        }
+        com.java.myapplication.userscript.ScriptCallback.onDownload = { url, name ->
+            if (url.isNotBlank()) vm.promptDownload(this, url, null, name.ifBlank { null }, null)
+        }
+        // 启动时后台连一次已启用的 MCP 服务端，把工具清单缓存起来
+        if (com.java.myapplication.mcp.McpStore.enabled().isNotEmpty()) {
+            lifecycleScope.launch {
+                com.java.myapplication.mcp.McpStore.enabled().forEach { s ->
+                    runCatching { com.java.myapplication.mcp.McpClient.refresh(s) }
+                }
+            }
+        }
 
         // 网页文件上传：选择结果必须经 Activity 的 launcher 才能回传给 WebView
         vm.onLaunchFileChooser = { intent -> fileChooserLauncher.launch(intent) }

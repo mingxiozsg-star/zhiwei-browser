@@ -5,7 +5,7 @@
 > A lightweight, clean Android browser built with a WebView core and Jetpack Compose, with a built-in AI assistant.
 
 [![Build Release APK](https://github.com/mingxiozsg-star/zhiwei-browser/actions/workflows/build-release.yml/badge.svg)](https://github.com/mingxiozsg-star/zhiwei-browser/actions/workflows/build-release.yml)
-[![Release](https://img.shields.io/badge/version-1.8.4-blue)](https://github.com/mingxiozsg-star/zhiwei-browser/releases)
+[![Release](https://img.shields.io/badge/version-1.9.0-blue)](https://github.com/mingxiozsg-star/zhiwei-browser/releases)
 [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
 正式版仅 **1.5 MB**，无广告 SDK、无埋点、无后台服务。
@@ -73,6 +73,23 @@ Release build is just **1.5 MB** — no ad SDK, no analytics, no background serv
 - Direction-aware transitions: forward slides in from the right, back slides out to the left
 - 底部五键工具栏（← → ⌂ ☰ ↻），触控区加大
 - Five-key bottom toolbar (← → ⌂ ☰ ↻) with larger touch targets
+
+### 🧩 扩展能力 · Extensions
+
+- **用户脚本** —— 兼容 Tampermonkey 的 `.user.js`，支持 `==UserScript==` 元数据块、`@match`/`@include`/`@exclude`、`@run-at` 三档时机、`@resource` 资源
+- **Userscripts** — Tampermonkey-compatible `.user.js` with the `==UserScript==` block, `@match`/`@include`/`@exclude`, all three `@run-at` timings and `@resource` assets
+- **GM API 全套** —— `GM_setValue`/`getValue`/`listValues`/`deleteValue` 与批量版、变更监听、`GM_addStyle`/`addElement`、`GM_setClipboard`、`GM_notification`、`GM_openInTab`、`GM_download`、`GM_getResourceText`/`URL`、`GM_registerMenuCommand`、`GM_xmlhttpRequest`（含 `onprogress` 与 `abort()`），同步与 `GM.*` Promise 版齐备
+- **Full GM API** — value storage (single & batch, plus change listeners), `addStyle`/`addElement`, clipboard, notifications, `openInTab`, `download`, `getResourceText`/`URL`, menu commands, and `GM_xmlhttpRequest` with progress events and `abort()`; both the classic sync and the `GM.*` promise forms
+- **一键安装** —— 设置页从文件导入，或直接点网页里的 `*.user.js` 链接；同名同命名空间视为升级并保留 GM 存储区
+- **One-tap install** — import from a file in Settings, or just tap a `*.user.js` link on the web; same name + namespace counts as an upgrade and keeps the GM storage
+- **插件系统** —— 带 `manifest.json` 的目录包，可声明匹配站点、权限与设置项，运行在独立的 `window.__zw_plugin` API 上（`setting` / `style` / `menu` / `toast` / `log` / `storage` / `onUrlChange` / `page`）
+- **Plugin system** — a directory bundle with `manifest.json` declaring match patterns, permissions and settings, running against a dedicated `window.__zw_plugin` API (`setting`, `style`, `menu`, `toast`, `log`, `storage`, `onUrlChange`, `page`)
+- **内置阅读插件** —— 正文自动抽取 + 阅读排版，可调正文宽度与字号
+- **Built-in reader plugin** — extracts the article body and reformats it, with adjustable width and font size
+- **MCP 客户端** —— 以 MCP（Model Context Protocol）客户端身份连接外部服务端，把对方工具转成 AI 可调用的函数
+- **MCP client** — connects to external servers as an MCP (Model Context Protocol) client and exposes their tools to the AI as callable functions
+- **三个总开关** —— 用户脚本、插件、AI 调用 MCP 工具各自独立可控
+- **Three master switches** — userscripts, plugins and AI access to MCP tools are each independently controllable
 
 ## 📦 下载 · Download
 
@@ -146,9 +163,17 @@ Pushing to `main` builds the release APK automatically. Configure these reposito
 │   ├── BrowserSettings.kt       # 设置持久化 + AI 厂商预设 / settings and AI provider presets
 │   ├── ai/AiClient.kt           # AI 请求层（文本 / 多模态 / 身份锁定）/ AI request layer
 │   ├── ai/AiTools.kt            # AI 可调用的网页操作工具（读页 / 点击 / 输入 / 下载）/ web-action tools for the AI
+│   ├── userscript/              # 用户脚本引擎：元数据解析 / 站点匹配 / GM API 桥 / 注入调度
+│   │                            # userscript engine: metadata parsing, match rules, GM API bridge, injection scheduling
+│   ├── plugin/                  # 插件系统：清单解析 / 仓库 / 页面端运行时
+│   │                            # plugin system: manifest parsing, store, page-side runtime
+│   ├── mcp/                     # MCP 客户端：JSON-RPC over Streamable HTTP / MCP client over Streamable HTTP
 │   ├── Scan.kt                  # 扫一扫：格式清单 + 内容分类 + 相册图片解码 / scan formats, classification, gallery decoding
 │   └── ui/                      # Compose 界面（浏览器 / 设置 / 书签 / AI 面板 / 扫一扫 / 引导页）
 │                                # Compose screens: browser, settings, bookmarks, AI panel, scanner, onboarding
+├── app/src/main/assets/
+│   ├── userscripts/             # zw_bootstrap.js / zw_tampermonkey.js / zw_gm_shim.js
+│   └── plugins/reader/          # 内置阅读插件 / built-in reader plugin
 ├── .github/workflows/           # CI：Release 自动构建 / automated release build
 └── tools/                       # ARM64 aapt2（本地 ARM64 环境构建用）/ aapt2 for local ARM64 builds
 ```

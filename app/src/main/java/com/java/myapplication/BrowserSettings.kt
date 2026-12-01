@@ -293,6 +293,22 @@ object Settings {
         get() = p.getBoolean("ai_web_tools", true)
         set(v) { p.edit().putBoolean("ai_web_tools", v).apply(); bump() }
 
+    // ---------- 扩展：用户脚本 / 插件 / MCP ----------
+    /** 用户脚本总开关 */
+    var userscriptsEnabled: Boolean
+        get() = p.getBoolean("userscripts_enabled", true)
+        set(v) { p.edit().putBoolean("userscripts_enabled", v).apply(); bump() }
+
+    /** 插件总开关 */
+    var pluginsEnabled: Boolean
+        get() = p.getBoolean("plugins_enabled", true)
+        set(v) { p.edit().putBoolean("plugins_enabled", v).apply(); bump() }
+
+    /** 允许 AI 调用 MCP 工具 */
+    var aiMcpTools: Boolean
+        get() = p.getBoolean("ai_mcp_tools", true)
+        set(v) { p.edit().putBoolean("ai_mcp_tools", v).apply(); bump() }
+
     // ---------- 翻译 ----------
     var translateTarget: String
         get() = p.getString("translate_target", "zh-CN") ?: "zh-CN"

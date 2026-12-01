@@ -34,10 +34,14 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
 import androidx.webkit.WebSettingsCompat
 import androidx.webkit.WebViewFeature
 import com.java.myapplication.ai.AiTools
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.io.ByteArrayInputStream
 import kotlin.coroutines.resume
@@ -62,6 +66,8 @@ class Tab(val id: Long) {
     var clearOnFinish = false
     /** 已经为哪个网址弹过网页提示，避免同一页重复打扰 */
     var cueUrl: String? = null
+    /** 用户脚本引擎（每标签一个，注入列表随 URL 变化） */
+    var scriptEngine: com.java.myapplication.userscript.UserscriptEngine? = null
 }
 
 class BrowserViewModel : ViewModel() {
@@ -179,6 +185,12 @@ class BrowserViewModel : ViewModel() {
             }
         }
         tab.webView = w
+        // 用户脚本引擎：挂 JS 宿主，后续由 onPageStarted 驱动注入
+        runCatching {
+            val engine = com.java.myapplication.userscript.UserscriptEngine(context, { tab.url })
+            engine.attach(w)
+            tab.scriptEngine = engine
+        }
         return w
     }
 
@@ -406,6 +418,48 @@ class BrowserViewModel : ViewModel() {
         return downloadExts.any { path.endsWith(it) }
     }
 
+    /** 是不是一个 .user.js 用户脚本直链 */
+    fun isUserscriptLink(url: String): Boolean {
+        val path = runCatching { Uri.parse(url).path?.lowercase() }.getOrNull() ?: return false
+        return path.endsWith(".user.js")
+    }
+
+    /**
+     * 抓取并安装用户脚本。
+     * 不在主线程做网络，失败直接 Toast，不弹对话框打断浏览。
+     */
+    fun installUserscriptFrom(context: Context, url: String) {
+        android.widget.Toast.makeText(context, "正在获取用户脚本…", android.widget.Toast.LENGTH_SHORT).show()
+        viewModelScope.launch {
+            val text = withContext(Dispatchers.IO) {
+                runCatching {
+                    val c = (java.net.URL(url).openConnection() as java.net.HttpURLConnection).apply {
+                        connectTimeout = 15000
+                        readTimeout = 30000
+                        setRequestProperty("User-Agent", Settings.DESKTOP_UA)
+                    }
+                    try {
+                        c.inputStream.use { it.readBytes().toString(Charsets.UTF_8) }
+                    } finally {
+                        runCatching { c.disconnect() }
+                    }
+                }.getOrNull()
+            }
+            if (text.isNullOrBlank()) {
+                android.widget.Toast.makeText(context, "获取失败，请检查网络", android.widget.Toast.LENGTH_LONG).show()
+                return@launch
+            }
+            if (!text.contains("==UserScript==")) {
+                android.widget.Toast.makeText(context, "这不是有效的用户脚本", android.widget.Toast.LENGTH_LONG).show()
+                return@launch
+            }
+            val fallback = Uri.parse(url).lastPathSegment?.substringBeforeLast('.') ?: "未命名脚本"
+            val s = com.java.myapplication.userscript.ScriptStore.install(text, fallback)
+            val msg = if (s == null) "安装失败：元数据解析出错" else "已安装：${s.name}"
+            android.widget.Toast.makeText(context, msg, android.widget.Toast.LENGTH_LONG).show()
+        }
+    }
+
     /** 翻译代理域名：命中说明当前已经在翻译页里，不能再跳一次翻译（否则会无限转圈） */
     private val translateHosts = listOf(
         "translate.google", "translate.googleapis", "translate.goog",
@@ -480,6 +534,11 @@ class BrowserViewModel : ViewModel() {
                 tab.url = url
                 return true
             }
+            // .user.js 直链：拦下来按用户脚本安装，而不是当普通文件下载
+            if (isUserscriptLink(url) && Settings.userscriptsEnabled) {
+                installUserscriptFrom(view.context, url)
+                return true
+            }
             if (url.startsWith("http://") || url.startsWith("https://") || url.startsWith("about:")) {
                 // 直链兜底：识别可下载文件扩展名，直接弹下载框
                 if (isDownloadLink(url)) {
@@ -531,6 +590,8 @@ class BrowserViewModel : ViewModel() {
                 tab.searchQuery = ""
             }
             updateNav(tab, view)
+            // 用户脚本：在文档开始解析时就注入调度器与脚本本体，时机等同 document-start
+            runCatching { tab.scriptEngine?.onPageStart(view, url) }
         }
 
         override fun onPageFinished(view: WebView, url: String) {
@@ -553,6 +614,9 @@ class BrowserViewModel : ViewModel() {
             }
             updateNav(tab, view)
             Store.addHistory(tab.title, tab.url)
+            // 用户脚本：补一次 idle 注入 + 注入匹配插件
+            runCatching { tab.scriptEngine?.onPageFinish(view, tab.url) }
+            runCatching { com.java.myapplication.plugin.PluginRuntime.injectAll(view, tab.url) }
             // 自动整页翻译：非翻译代理页面且是 http 页面时，跳转翻译（翻译代理内链接天然持续翻译）
             // 注意要排除所有翻译代理域名，否则「翻译页再被翻译」会反复跳转、页面一直转圈
             val translatable = tab.url.startsWith("http") && translateHosts.none { tab.url.contains(it) }
@@ -821,6 +885,8 @@ class BrowserViewModel : ViewModel() {
      */
     suspend fun aiTool(name: String, args: JSONObject): String {
         val tab = current ?: return "没有可操作的标签页"
+        // MCP 工具：mcp__<serverId>__<toolName>
+        if (name.startsWith("mcp__")) return runMcpTool(name, args)
         return when (name) {
             AiTools.WEB_READ -> {
                 awaitPage(tab, 3000)
@@ -1158,8 +1224,81 @@ class BrowserViewModel : ViewModel() {
                         .append(t.title.ifBlank { t.url }).append(" — ").append(t.url).append("\n")
                 }
             }
-
+            AiTools.SCRIPT_RUN -> runScriptCommand(tab, args.optString("name"))
             else -> "未知工具：$name"
+        }
+    }
+
+    /**
+     * 运行当前页面上的用户脚本 / 插件命令。
+     * 传空 name 时列出可选项，方便模型先看有什么能跑。
+     */
+    private fun runScriptCommand(tab: Tab, name: String): String {
+        val wv = tab.webView ?: return "当前页面还没准备好"
+        val engine = tab.scriptEngine
+        val scriptMenus = com.java.myapplication.userscript.ScriptMenu.forCurrent()
+        val pluginMenus = com.java.myapplication.plugin.PluginMenu.forCurrent()
+        val scripts = engine?.matched.orEmpty()
+        val plugins = com.java.myapplication.plugin.PluginStore.enabled()
+            .filter { com.java.myapplication.plugin.PluginRuntime.matchesPage(it, tab.url) }
+
+        if (name.isBlank()) {
+            if (scripts.isEmpty() && plugins.isEmpty()) return "当前页面没有可用的用户脚本或插件。"
+            return buildString {
+                append("当前页面可用：\n")
+                if (scripts.isNotEmpty()) {
+                    append("脚本：")
+                    append(scripts.joinToString("、") { it.name })
+                    append("\n")
+                }
+                if (plugins.isNotEmpty()) {
+                    append("插件：")
+                    append(plugins.joinToString("、") { it.name })
+                    append("\n")
+                }
+                val cmds = scriptMenus + pluginMenus
+                if (cmds.isNotEmpty()) {
+                    append("命令：")
+                    append(cmds.joinToString("、") { it.second })
+                }
+            }.trim()
+        }
+
+        // 先按命令名找
+        scriptMenus.firstOrNull { it.second == name }?.let { (sid, cmd) ->
+            engine?.runMenu(wv, sid, cmd)
+            return "已执行脚本命令「$cmd」。"
+        }
+        pluginMenus.firstOrNull { it.second == name }?.let { (pid, cmd) ->
+            com.java.myapplication.plugin.PluginMenu.run(wv, pid, cmd)
+            return "已执行插件命令「$cmd」。"
+        }
+        // 再按脚本 / 插件名找（跑到它注册的第一个命令）
+        scripts.firstOrNull { it.name == name }?.let { s ->
+            val cmd = scriptMenus.firstOrNull { it.first == s.id }?.second
+                ?: return "脚本「${s.name}」已在页面运行，但它没有注册可点击的菜单命令。"
+            engine?.runMenu(wv, s.id, cmd)
+            return "已执行脚本「${s.name}」的命令「$cmd」。"
+        }
+        plugins.firstOrNull { it.name == name }?.let { p ->
+            val cmd = pluginMenus.firstOrNull { it.first == p.id }?.second
+                ?: return "插件「${p.name}」已注入页面，但它没有注册菜单命令。"
+            com.java.myapplication.plugin.PluginMenu.run(wv, p.id, cmd)
+            return "已执行插件「${p.name}」的命令「$cmd」。"
+        }
+        return "当前页面没有名为「$name」的脚本或插件命令。"
+    }
+
+    /** 执行 MCP 工具：mcp__<serverId>__<toolName> */
+    private suspend fun runMcpTool(functionName: String, args: JSONObject): String {
+        // 函数名可能因超长被截断，用仓库反查避免解析失败
+        val hit = com.java.myapplication.mcp.McpStore.resolveFunction(functionName)
+            ?: return "找不到 MCP 工具：$functionName"
+        val (server, tool) = hit
+        return try {
+            com.java.myapplication.mcp.McpClient.callTool(server, tool.name, args).take(6000)
+        } catch (e: Exception) {
+            "MCP 调用失败：${e.message}"
         }
     }
 }

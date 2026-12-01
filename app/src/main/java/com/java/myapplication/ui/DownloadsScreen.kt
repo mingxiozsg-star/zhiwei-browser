@@ -140,7 +140,7 @@ fun DownloadsScreen(onBack: () -> Unit, onOpenFile: (FileTarget) -> Unit = {}) {
             LazyColumn(Modifier.weight(1f)) {
                 if (active.isNotEmpty()) {
                     item {
-                        SectionTitle("进行中（${active.size}）")
+                        DlSectionTitle("进行中（${active.size}）")
                     }
                     items(active, key = { "a${it.id}" }) { task ->
                         TaskRow(task, context, onOpenFile)
@@ -148,13 +148,13 @@ fun DownloadsScreen(onBack: () -> Unit, onOpenFile: (FileTarget) -> Unit = {}) {
                     }
                 }
                 if (finished.isNotEmpty()) {
-                    item { SectionTitle("本次已完成") }
+                    item { DlSectionTitle("本次已完成") }
                     items(finished, key = { "f${it.id}" }) { task ->
                         TaskRow(task, context, onOpenFile)
                         Spacer(Modifier.height(10.dp))
                     }
                 }
-                item { SectionTitle("下载记录（点击查看 / 长按操作）") }
+                item { DlSectionTitle("下载记录（点击查看 / 长按操作）") }
                 if (Store.downloads.isEmpty() && active.isEmpty() && finished.isEmpty()) {
                     item {
                         Text(
@@ -175,7 +175,7 @@ fun DownloadsScreen(onBack: () -> Unit, onOpenFile: (FileTarget) -> Unit = {}) {
 }
 
 @Composable
-private fun SectionTitle(text: String) {
+private fun DlSectionTitle(text: String) {
     Text(
         text,
         style = MaterialTheme.typography.titleSmall,

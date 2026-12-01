@@ -20,6 +20,8 @@ object AiTools {
     const val WEB_BACK = "web_back"
     const val DOWNLOAD = "download_file"
     const val TABS = "list_tabs"
+    /** 用户脚本 & 插件 & MCP 相关 */
+    const val SCRIPT_RUN = "userscript_run"
 
     private fun prop(type: String, desc: String) = JSONObject().put("type", type).put("description", desc)
 
@@ -121,6 +123,33 @@ object AiTools {
             )
         )
         .put(fn(TABS, "列出浏览器当前打开的所有标签页。", JSONObject(), emptyList()))
+        .put(
+            fn(
+                SCRIPT_RUN, "运行当前网页上可用的用户脚本或插件命令（菜单里能看到的那些）。" +
+                    "不确定有什么可跑时，先不带参数调一次，会列出当前页面可用的脚本与插件。",
+                JSONObject()
+                    .put("name", prop("string", "脚本 / 插件名称，或菜单命令名。留空则列出当前页面可用的项")),
+                emptyList()
+            )
+        )
+        .also { arr -> appendMcpTools(arr) }
+
+    /** 把已连接的 MCP 工具追加进来；没连接就什么也不加 */
+    private fun appendMcpTools(arr: JSONArray) {
+        val tools = runCatching { com.java.myapplication.mcp.McpStore.allTools() }.getOrDefault(emptyList())
+        tools.forEach { t ->
+            val desc = (if (t.description.isBlank()) t.name else t.description) +
+                (if (t.serverName.isNotBlank()) "（来源：${t.serverName}）" else "")
+            arr.put(
+                JSONObject().put("type", "function").put(
+                    "function", JSONObject()
+                        .put("name", t.functionName)
+                        .put("description", desc.take(900))
+                        .put("parameters", t.inputSchema)
+                )
+            )
+        }
+    }
 
     /** 给界面看的一句话摘要：「AI 正在做什么」 */
     fun summaryOf(name: String, args: JSONObject): String = when (name) {
@@ -136,6 +165,7 @@ object AiTools {
         WEB_BACK -> "返回上一页"
         DOWNLOAD -> "下载 " + args.optString("name").ifBlank { args.optString("url") }.take(40)
         TABS -> "查看标签页"
-        else -> name
+        SCRIPT_RUN -> if (args.optString("name").isBlank()) "查看可用脚本" else "运行「" + args.optString("name").take(24) + "」"
+        else -> if (name.startsWith("mcp__")) "调用 " + name.removePrefix("mcp__").replace("__", " / ") else name
     }
 }

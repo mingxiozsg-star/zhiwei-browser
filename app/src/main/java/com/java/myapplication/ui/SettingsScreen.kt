@@ -119,6 +119,9 @@ fun SettingsScreen(vm: BrowserViewModel, onBack: () -> Unit) {
         "opensource" -> "开源特有项"
         "developer" -> "开发者功能"
         "shortcuts" -> "主页快捷方式"
+        "userscripts" -> "用户脚本"
+        "plugins" -> "插件"
+        "mcp" -> "MCP 服务端"
         "about" -> "重置与关于"
         "update" -> "软件更新"
         else -> "设置"
@@ -179,6 +182,9 @@ fun SettingsScreen(vm: BrowserViewModel, onBack: () -> Unit) {
                 "opensource" -> OpenSourcePage()
                 "developer" -> DeveloperPage()
                 "shortcuts" -> ShortcutsPage()
+                "userscripts" -> UserscriptsPage()
+                "plugins" -> PluginsPage()
+                "mcp" -> McpPage()
                 "about" -> AboutPage(
                     vm = vm,
                     progress = updateProgress,
@@ -240,6 +246,11 @@ private fun SettingsRoot(onOpen: (String) -> Unit) {
             RoamItem("🌐", "语言与输入", "翻译 / 目标语言") { onOpen("language") }
             RoamItem("♿", "无障碍", "文字缩放 / 强制深色") { onOpen("accessibility") }
         }
+        RoamGroup("扩展") {
+            RoamItem("🧷", "用户脚本", "Tampermonkey 兼容 / GM_* API") { onOpen("userscripts") }
+            RoamItem("🧩", "插件", "清单化能力单元 / 专属设置") { onOpen("plugins") }
+            RoamItem("🔌", "MCP 服务端", "外部工具接入内置 AI") { onOpen("mcp") }
+        }
         RoamGroup("高级") {
             RoamItem("⚙️", "系统与性能", "JavaScript / 桌面模式 / 缓存") { onOpen("system") }
             RoamItem("🧩", "开源特有项", "广告拦截 / 同步 / 许可证") { onOpen("opensource") }
@@ -250,7 +261,7 @@ private fun SettingsRoot(onOpen: (String) -> Unit) {
 }
 
 @Composable
-private fun RoamGroup(label: String, content: @Composable () -> Unit) {
+internal fun RoamGroup(label: String, content: @Composable () -> Unit) {
     Text(
         label,
         style = MaterialTheme.typography.titleSmall,
@@ -267,7 +278,7 @@ private fun RoamGroup(label: String, content: @Composable () -> Unit) {
 }
 
 @Composable
-private fun RoamItem(icon: String, title: String, subtitle: String, onClick: () -> Unit) {
+internal fun RoamItem(icon: String, title: String, subtitle: String, onClick: () -> Unit) {
     val interaction = androidx.compose.runtime.remember {
         androidx.compose.foundation.interaction.MutableInteractionSource()
     }
@@ -877,7 +888,7 @@ private fun AboutRow(label: String, value: String) {
 // ================= 通用组件 =================
 
 @Composable
-private fun SectionTitle(title: String) {
+internal fun SectionTitle(title: String) {
     Text(
         title,
         style = MaterialTheme.typography.labelLarge,
@@ -887,7 +898,7 @@ private fun SectionTitle(title: String) {
 }
 
 @Composable
-private fun SwitchSetting(title: String, value: Boolean, onChange: (Boolean) -> Unit) {
+internal fun SwitchSetting(title: String, value: Boolean, onChange: (Boolean) -> Unit) {
     Row(
         Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically

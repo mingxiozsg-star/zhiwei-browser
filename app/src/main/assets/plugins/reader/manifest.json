@@ -1,0 +1,14 @@
+{
+  "id": "com.zhiwei.plugin.reader",
+  "name": "阅读模式",
+  "version": "1.0.0",
+  "description": "把正文页变成干净排版：去掉侧栏、广告与浮动条，放到最大宽度，字号跟随系统。",
+  "author": "知微",
+  "main": "main.js",
+  "matches": ["*://*/*"],
+  "permissions": ["style", "menu"],
+  "settings": [
+    { "key": "max_width", "label": "正文最大宽度（px）", "type": "int", "default": 760 },
+    { "key": "font_size", "label": "正文字号（px）", "type": "int", "default": 19 }
+  ]
+}

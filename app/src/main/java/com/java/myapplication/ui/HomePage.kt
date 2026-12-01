@@ -245,9 +245,9 @@ fun HomePage(
                                 useLabelAsPlaceholder = true,
                                 singleLine = true,
                                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                                onKeyboardAction = {
-                                    if (query.isNotBlank()) onSearch(query)
-                                }
+                                keyboardActions = androidx.compose.foundation.text.KeyboardActions(
+                                    onSearch = { if (query.isNotBlank()) onSearch(query) }
+                                )
                             )
                         }
                         // 扫一扫

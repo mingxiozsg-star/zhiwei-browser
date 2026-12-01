@@ -1,17 +1,17 @@
 package com.java.myapplication.ui
 
-import android.graphics.BitmapFactory
 import android.app.WallpaperManager
+import android.graphics.BitmapFactory
 import android.net.Uri
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -27,24 +27,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TextField
-import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -69,11 +53,17 @@ import com.java.myapplication.Shortcut
 import com.java.myapplication.Store
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import top.yukonga.miuix.kmp.basic.Card
+import top.yukonga.miuix.kmp.basic.CardDefaults
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.basic.TextField
+import top.yukonga.miuix.kmp.overlay.OverlayDialog
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-/** 主页背景预设（渐变，现代化） */
+/** 主页背景预设（渐变） */
 val homeBgPresets = listOf(
     listOf(Color(0xFFF5F7FA), Color(0xFFC3CFE2)),           // 晨雾
     listOf(Color(0xFFFFF1EB), Color(0xFFACE0F9)),           // 蜜桃汽水
@@ -109,7 +99,9 @@ fun rememberHomeWallpaper(): ImageBitmap? {
                     val d = WallpaperManager.getInstance(context).drawable ?: return@runCatching null
                     val w = d.intrinsicWidth.coerceAtLeast(1)
                     val h = d.intrinsicHeight.coerceAtLeast(1)
-                    val bmp = android.graphics.Bitmap.createBitmap(w, h, android.graphics.Bitmap.Config.ARGB_8888)
+                    val bmp = android.graphics.Bitmap.createBitmap(
+                        w, h, android.graphics.Bitmap.Config.ARGB_8888
+                    )
                     d.setBounds(0, 0, w, h)
                     d.draw(android.graphics.Canvas(bmp))
                     bmp.asImageBitmap()
@@ -148,9 +140,11 @@ fun VideoBackground(uriString: String) {
 }
 
 /**
- * 内置新标签页。
- * 支持自定义壁纸 / 系统壁纸 / 渐变预设；搜索框靠上、输入常驻本地 state；
- * 只有按「搜索」键或点建议项才发起跳转。
+ * 内置新标签页（Miuix 重写）。
+ *
+ * 结构保持：顶部日期 → 搜索胶囊（图标 / 输入 / 扫一扫 / 搜索）→ 搜索建议
+ * → 快捷方式面板。视觉层全部换成 Miuix 组件与令牌，去掉了 Material3 的
+ * TextField 内边距与自绘描边叠加。
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -210,75 +204,79 @@ fun HomePage(
                             java.util.Calendar.getInstance().get(java.util.Calendar.DAY_OF_WEEK) - 1]
                     }
                     Column(horizontalAlignment = Alignment.End) {
-                        Text(day, style = MaterialTheme.typography.titleMedium, color = onBg)
-                        Text(week, style = MaterialTheme.typography.bodySmall, color = onBg.copy(alpha = 0.7f))
+                        Text(
+                            day,
+                            fontSize = MiuixTheme.textStyles.title3.fontSize,
+                            color = onBg
+                        )
+                        Text(
+                            week,
+                            fontSize = MiuixTheme.textStyles.footnote1.fontSize,
+                            color = onBg.copy(alpha = 0.7f)
+                        )
                     }
                 }
-                Spacer(Modifier.height(120.dp))
+                Spacer(Modifier.height(110.dp))
             }
 
-            // ---------- 搜索框（磨砂透明胶囊：图标 | 输入 | 分隔线 | 搜索） ----------
+            // ---------- 搜索胶囊 ----------
             item {
-                Surface(
-                    shape = boxShape,
-                    color = if (dark) Color.White.copy(alpha = 0.22f) else Color.White.copy(alpha = 0.55f),
-                    border = BorderStroke(2.dp, onBg.copy(alpha = 0.8f)),
-                    modifier = Modifier.fillMaxWidth()
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    cornerRadius = if (boxShape == CircleShape) 28.dp else 16.dp,
+                    insideMargin = PaddingValues(0.dp),
+                    colors = CardDefaults.defaultColors(
+                        color = if (dark) Color.White.copy(alpha = 0.20f)
+                        else Color.White.copy(alpha = 0.55f)
+                    )
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Spacer(Modifier.width(10.dp))
-                        Icon(Icons.Filled.Search, null, tint = onBg.copy(alpha = 0.8f))
-                        TextField(
-                            value = query,
-                            onValueChange = { query = it },
-                            modifier = Modifier.weight(1f),
-                            placeholder = { Text("搜索或输入网址", color = onBg.copy(alpha = 0.45f)) },
-                            singleLine = true,
-                            trailingIcon = {
-                                if (query.isNotEmpty()) {
-                                    IconButton(onClick = { query = "" }) {
-                                        Icon(Icons.Filled.Close, "清空", tint = onBg.copy(alpha = 0.7f))
-                                    }
-                                }
-                            },
-                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                            keyboardActions = KeyboardActions(onSearch = {
-                                if (query.isNotBlank()) onSearch(query)
-                            }),
-                            colors = TextFieldDefaults.colors(
-                                focusedContainerColor = Color.Transparent,
-                                unfocusedContainerColor = Color.Transparent,
-                                focusedTextColor = onBg,
-                                unfocusedTextColor = onBg,
-                                cursorColor = onBg,
-                                focusedIndicatorColor = Color.Transparent,
-                                unfocusedIndicatorColor = Color.Transparent
-                            )
+                        Spacer(Modifier.width(14.dp))
+                        Text(
+                            "🔍",
+                            fontSize = MiuixTheme.textStyles.body1.fontSize,
+                            color = onBg.copy(alpha = 0.8f)
                         )
-                        // 扫一扫（搜索框右侧，紧随输入区）
-                        IconButton(
-                            onClick = onScan,
-                            modifier = Modifier.size(48.dp).a11yLabel("扫一扫")
+                        Box(Modifier.weight(1f)) {
+                            TextField(
+                                value = query,
+                                onValueChange = { query = it },
+                                label = "搜索或输入网址",
+                                useLabelAsPlaceholder = true,
+                                singleLine = true,
+                                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                                onKeyboardAction = {
+                                    if (query.isNotBlank()) onSearch(query)
+                                }
+                            )
+                        }
+                        // 扫一扫
+                        Box(
+                            Modifier
+                                .size(44.dp)
+                                .clip(CircleShape)
+                                .clickable(onClick = onScan),
+                            contentAlignment = Alignment.Center
                         ) {
-                            Icon(
+                            androidx.compose.foundation.Image(
                                 painter = painterResource(R.drawable.ic_scan),
                                 contentDescription = "扫一扫",
-                                tint = onBg.copy(alpha = 0.85f),
                                 modifier = Modifier.size(22.dp)
                             )
                         }
-                        // 分隔线 + 搜索按钮
+                        // 分隔线 + 搜索
                         Box(
-                            Modifier.width(1.dp).height(26.dp)
-                                .background(onBg.copy(alpha = 0.3f))
+                            Modifier.width(1.dp).height(22.dp)
+                                .background(onBg.copy(alpha = 0.25f))
                         )
                         Text(
                             "搜索",
+                            fontSize = MiuixTheme.textStyles.body1.fontSize,
                             color = onBg,
-                            style = MaterialTheme.typography.titleSmall,
                             modifier = Modifier
+                                .clip(RoundedCornerShape(14.dp))
                                 .clickable { if (query.isNotBlank()) onSearch(query) }
-                                .padding(horizontal = 18.dp, vertical = 16.dp)
+                                .padding(horizontal = 16.dp, vertical = 14.dp)
                         )
                     }
                 }
@@ -287,115 +285,105 @@ fun HomePage(
             // ---------- 搜索建议 ----------
             if (suggestions.isNotEmpty()) {
                 item { Spacer(Modifier.height(8.dp)) }
-                items(suggestions) { (title, url) ->
-                    Surface(
-                        color = if (hasWallpaper) Color.Black.copy(alpha = 0.30f)
-                                else onBg.copy(alpha = if (dark) 0.08f else 0.4f),
-                        shape = RoundedCornerShape(12.dp),
+                items(suggestions) { item ->
+                    val (title, url) = item
+                    Card(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(vertical = 3.dp)
-                            .clickable { onOpenUrl(url) }
+                            .clickable { onOpenUrl(url) },
+                        cornerRadius = 14.dp,
+                        insideMargin = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
+                        colors = CardDefaults.defaultColors(
+                            color = if (hasWallpaper) Color.Black.copy(alpha = 0.30f)
+                            else onBg.copy(alpha = if (dark) 0.08f else 0.06f)
+                        )
                     ) {
-                        Column(Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) {
-                            Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                                style = MaterialTheme.typography.bodyMedium, color = onBg)
-                            Text(url, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                                style = MaterialTheme.typography.labelSmall,
-                                color = onBg.copy(alpha = 0.6f))
-                        }
+                        Text(
+                            title,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            fontSize = MiuixTheme.textStyles.body1.fontSize,
+                            color = onBg
+                        )
+                        Text(
+                            url,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            fontSize = MiuixTheme.textStyles.footnote2.fontSize,
+                            color = onBg.copy(alpha = 0.6f)
+                        )
                     }
                 }
             }
 
-            // ---------- 快捷方式（整块毛玻璃面板包住） ----------
+            // ---------- 快捷方式（整块毛玻璃面板） ----------
             if (Settings.homeShowShortcuts) {
-                item { Spacer(Modifier.height(36.dp)) }
-                val items = Store.shortcuts.toList()
-                val rows = (items + null).chunked(4) // 末尾 null = 添加按钮
+                item { Spacer(Modifier.height(34.dp)) }
+                val shortcuts = Store.shortcuts.toList()
+                val rows = (shortcuts + null).chunked(4) // 末尾 null = 添加按钮
                 item {
-                    Surface(
-                        shape = RoundedCornerShape(24.dp),
-                        color = if (dark) Color.White.copy(alpha = 0.14f) else Color.White.copy(alpha = 0.35f),
-                        border = BorderStroke(1.dp, Color.White.copy(alpha = if (dark) 0.25f else 0.5f)),
-                        modifier = Modifier.fillMaxWidth()
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        cornerRadius = 26.dp,
+                        insideMargin = PaddingValues(vertical = 18.dp, horizontal = 6.dp),
+                        colors = CardDefaults.defaultColors(
+                            color = if (dark) Color.White.copy(alpha = 0.13f)
+                            else Color.White.copy(alpha = 0.35f)
+                        )
                     ) {
-                        Column(Modifier.padding(vertical = 18.dp)) {
-                            rows.forEach { row ->
-                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                                    row.forEach { sc ->
-                                        if (sc == null) {
-                                            ShortcutTile("添加", "+", Color.Gray, dark, onBg, onClick = { showAddDialog = true })
-                                        } else {
-                                            val idx = items.indexOf(sc)
-                                            ShortcutTile(
-                                                sc.name, sc.name.take(1),
-                                                shortcutColors[idx % shortcutColors.size], dark, onBg,
-                                                onClick = { onOpenUrl(sc.url) },
-                                                onLongClick = { deleteTarget = sc }
-                                            )
-                                        }
+                        rows.forEach { row ->
+                            Row(
+                                Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceEvenly
+                            ) {
+                                row.forEach { sc ->
+                                    if (sc == null) {
+                                        ShortcutTile(
+                                            "添加", "+", Color.Gray, dark, onBg,
+                                            onClick = { showAddDialog = true }
+                                        )
+                                    } else {
+                                        val idx = shortcuts.indexOf(sc)
+                                        ShortcutTile(
+                                            sc.name, sc.name.take(1),
+                                            shortcutColors[idx % shortcutColors.size],
+                                            dark, onBg,
+                                            onClick = { onOpenUrl(sc.url) },
+                                            onLongClick = { deleteTarget = sc }
+                                        )
                                     }
-                                    repeat(4 - row.size) { Spacer(Modifier.width(64.dp)) }
                                 }
-                                Spacer(Modifier.height(16.dp))
+                                repeat(4 - row.size) { Spacer(Modifier.width(64.dp)) }
                             }
+                            Spacer(Modifier.height(16.dp))
                         }
                     }
                 }
             }
 
-            item { Spacer(Modifier.height(120.dp)) }
+            item { Spacer(Modifier.height(130.dp)) }
         }
     }
 
     // ---------- 添加快捷方式 ----------
     if (showAddDialog) {
-        var name by remember { mutableStateOf("") }
-        var url by remember { mutableStateOf("") }
-        AlertDialog(
-            onDismissRequest = { showAddDialog = false },
-            title = { Text("添加快捷方式") },
-            text = {
-                Column {
-                    OutlinedTextField(value = name, onValueChange = { name = it },
-                        label = { Text("名称") }, singleLine = true)
-                    Spacer(Modifier.height(8.dp))
-                    OutlinedTextField(value = url, onValueChange = { url = it },
-                        label = { Text("网址") }, singleLine = true)
-                }
-            },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        var u = url.trim()
-                        if (u.isNotEmpty() && !u.startsWith("http")) u = "https://$u"
-                        if (name.isNotBlank() && u.isNotBlank()) {
-                            Store.addShortcut(name.trim(), u)
-                            showAddDialog = false
-                        }
-                    },
-                    enabled = name.isNotBlank() && url.isNotBlank()
-                ) { Text("添加") }
-            },
-            dismissButton = { TextButton(onClick = { showAddDialog = false }) { Text("取消") } }
-        )
+        AddShortcutSheet(onDismiss = { showAddDialog = false })
     }
 
     // ---------- 删除确认 ----------
     deleteTarget?.let { sc ->
-        AlertDialog(
-            onDismissRequest = { deleteTarget = null },
-            title = { Text("删除快捷方式") },
-            text = { Text("删除「${sc.name}」？") },
-            confirmButton = {
-                TextButton(onClick = { Store.removeShortcut(sc); deleteTarget = null }) { Text("删除") }
-            },
-            dismissButton = { TextButton(onClick = { deleteTarget = null }) { Text("取消") } }
+        MxConfirmDialogSimple(
+            title = "删除快捷方式",
+            message = "删除「${sc.name}」？",
+            confirmText = "删除",
+            onConfirm = { Store.removeShortcut(sc); deleteTarget = null },
+            onDismiss = { deleteTarget = null }
         )
     }
 }
 
+/** 主页快捷方式格子 */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun ShortcutTile(
@@ -418,17 +406,93 @@ private fun ShortcutTile(
                 .background(if (dark) Color.White.copy(alpha = 0.18f) else color),
             contentAlignment = Alignment.Center
         ) {
-            Text(badge, color = Color.White, style = MaterialTheme.typography.titleMedium)
+            Text(
+                badge,
+                color = Color.White,
+                fontSize = MiuixTheme.textStyles.title3.fontSize
+            )
         }
         Spacer(Modifier.height(6.dp))
         Text(
-            name, maxLines = 1, overflow = TextOverflow.Ellipsis,
-            style = MaterialTheme.typography.labelSmall, color = onBg.copy(alpha = 0.85f)
+            name,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            fontSize = MiuixTheme.textStyles.footnote2.fontSize,
+            color = onBg.copy(alpha = 0.85f)
         )
     }
 }
 
-/** 简易亮度 */
+/** 添加快捷方式弹窗 */
+@Composable
+private fun AddShortcutSheet(onDismiss: () -> Unit) {
+    var name by remember { mutableStateOf("") }
+    var url by remember { mutableStateOf("") }
+    OverlayDialog(show = true, title = "添加快捷方式", onDismissRequest = onDismiss) {
+        Column(Modifier.padding(horizontal = 24.dp, vertical = 4.dp)) {
+            TextField(
+                value = name,
+                onValueChange = { name = it },
+                label = "名称",
+                useLabelAsPlaceholder = true
+            )
+            Spacer(Modifier.height(10.dp))
+            TextField(
+                value = url,
+                onValueChange = { url = it },
+                label = "网址",
+                useLabelAsPlaceholder = true
+            )
+            Spacer(Modifier.height(18.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                MxDialogButton("取消", filled = false, modifier = Modifier.weight(1f)) { onDismiss() }
+                MxDialogButton(
+                    "添加",
+                    filled = true,
+                    modifier = Modifier.weight(1f),
+                    enabled = name.isNotBlank() && url.isNotBlank()
+                ) {
+                    var u = url.trim()
+                    if (u.isNotEmpty() && !u.startsWith("http")) u = "https://$u"
+                    if (name.isNotBlank() && u.isNotBlank()) {
+                        Store.addShortcut(name.trim(), u)
+                        onDismiss()
+                    }
+                }
+            }
+            Spacer(Modifier.height(8.dp))
+        }
+    }
+}
+
+/** 简易确认弹窗（主页内用，避免与设置页私有组件冲突） */
+@Composable
+private fun MxConfirmDialogSimple(
+    title: String,
+    message: String,
+    confirmText: String,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    OverlayDialog(
+        show = true,
+        title = title,
+        summary = message,
+        onDismissRequest = onDismiss
+    ) {
+        Row(
+            Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            MxDialogButton("取消", filled = false, modifier = Modifier.weight(1f)) { onDismiss() }
+            MxDialogButton(confirmText, filled = true, modifier = Modifier.weight(1f)) {
+                onConfirm()
+            }
+        }
+    }
+}
+
+/** 简易亮度，用于判断渐变背景该配深色还是浅色文字 */
 private fun Color.luminance(): Float {
     return 0.2126f * red + 0.7152f * green + 0.0722f * blue
 }

@@ -23,7 +23,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -195,20 +194,17 @@ class MainActivity : ComponentActivity() {
                         onOpenFile = { viewerTarget = it }
                     )
                     else -> {
-                        Scaffold(Modifier.fillMaxSize()) { padding ->
-                            BrowserScreen(
-                                vm = vm,
-                                onOpenSettings = { navDir = 1; screen = "settings" },
-                                onOpenBookmarks = { navDir = 1; screen = "bookmarks" },
-                                onOpenHistory = { navDir = 1; screen = "history" },
-                                onOpenAi = { aiTab = 0; aiPrefill = null; aiOpen = true },
-                                onOpenDownloads = { navDir = 1; screen = "downloads" },
-                                onAskAi = { q -> aiTab = 2; aiPrefill = q; aiOpen = true },
-                                onScan = { scanOpen = true },
-                            )
-                            // padding 交给边到边布局
-                            @Suppress("UNUSED_EXPRESSION") padding
-                        }
+                        // 主浏览器页：直接铺满，不再套 Material3 Scaffold（其 padding 原本就被丢弃）
+                        BrowserScreen(
+                            vm = vm,
+                            onOpenSettings = { navDir = 1; screen = "settings" },
+                            onOpenBookmarks = { navDir = 1; screen = "bookmarks" },
+                            onOpenHistory = { navDir = 1; screen = "history" },
+                            onOpenAi = { aiTab = 0; aiPrefill = null; aiOpen = true },
+                            onOpenDownloads = { navDir = 1; screen = "downloads" },
+                            onAskAi = { q -> aiTab = 2; aiPrefill = q; aiOpen = true },
+                            onScan = { scanOpen = true },
+                        )
                         if (aiOpen) {
                             AiSheet(
                                 vm = vm,

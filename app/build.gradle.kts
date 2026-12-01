@@ -9,7 +9,9 @@ plugins {
 
 android {
     namespace = "com.java.myapplication"
-    compileSdk = 35
+    // Miuix 组件库全部模块的 AAR 元数据都要求 minCompileSdk=37，只能抬到 37。
+    // targetSdk 暂留 35：抬高会引入强制边到边等行为变更，与这次「换界面」不是一回事，分开做。
+    compileSdk = 37
 
     // 发布签名凭据（keystore.properties 已被 gitignore）
     val keystoreProps = Properties().apply {
@@ -31,8 +33,8 @@ android {
         applicationId = "com.java.myapplication"
         minSdk = 24
         targetSdk = 35
-        versionCode = 16
-        versionName = "1.9.0"
+        versionCode = 17
+        versionName = "2.0.0"
         buildConfigField("String", "BUILD_TIME", "\"${SimpleDateFormat("yyyy-MM-dd HH:mm:ss").format(Date())}\"")
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
@@ -91,6 +93,12 @@ dependencies {
     implementation(libs.androidx.webkit)
 implementation(libs.androidx.material.icons)
     implementation(libs.zxing.embedded)
+    // Miuix：MIUI / HyperOS 风格组件库（Compose Multiplatform）
+    implementation(libs.miuix.ui)
+    implementation(libs.miuix.preference)
+    implementation(libs.miuix.blur)
+    implementation(libs.miuix.squircle)
+    implementation(libs.miuix.icons.symbol)
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)

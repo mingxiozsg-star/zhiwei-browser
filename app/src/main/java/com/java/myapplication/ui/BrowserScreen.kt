@@ -5,6 +5,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -16,45 +17,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.ArrowForward
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.DateRange
-import androidx.compose.material.icons.filled.Face
-import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.filled.FavoriteBorder
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.KeyboardArrowUp
-import androidx.compose.material.icons.filled.List
-import androidx.compose.material.icons.filled.Menu
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.Phone
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.Share
-import androidx.compose.material.icons.filled.Star
-import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextField
-import androidx.compose.material3.TextFieldDefaults
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -77,7 +44,22 @@ import com.java.myapplication.BrowserViewModel
 import com.java.myapplication.Settings
 import com.java.myapplication.Store
 import com.java.myapplication.Tab
+import top.yukonga.miuix.kmp.basic.Card
+import top.yukonga.miuix.kmp.basic.CardDefaults
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.basic.TextField
+import top.yukonga.miuix.kmp.overlay.OverlayBottomSheet
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
+/**
+ * 浏览器主界面（Miuix 重写）。
+ *
+ * 交互与数据流完全保留：WebView 复用、标签切换、菜单动作分发都不变。
+ * 视觉层替换点：
+ * - Material3 Surface/IconButton/ModalBottomSheet → Miuix Card + 自绘点击区 + OverlayBottomSheet
+ * - 地址栏 TextField → Miuix TextField
+ * - 进度条保留 Material3（Miuix 无等价线性进度组件）
+ */
 @Composable
 fun BrowserScreen(
     vm: BrowserViewModel,
@@ -116,146 +98,195 @@ fun BrowserScreen(
             )
         }
 
-    Column(
-        Modifier.fillMaxSize()
-            .background(if (hasBg) Color.Transparent else MaterialTheme.colorScheme.background)
-            .navigationBarsPadding()
-    ) {
+        Column(
+            Modifier.fillMaxSize()
+                .background(if (hasBg) Color.Transparent else MiuixTheme.colorScheme.background)
+                .navigationBarsPadding()
+        ) {
 
-        // ---------- 加载进度 ----------
-        if (tab?.isLoading == true && !tab.isHome) {
-            LinearProgressIndicator(
-                progress = { tab.progress / 100f },
-                modifier = Modifier.fillMaxWidth().height(2.dp),
-            )
-        } else {
-            Spacer(Modifier.height(2.dp))
-        }
-
-        // ---------- 页内查找 ----------
-        if (findBar) {
-            FindBar(
-                query = findQuery,
-                onQueryChange = { q ->
-                    findQuery = q
-                    tab?.webView?.findAllAsync(q)
-                },
-                onPrev = { tab?.webView?.findNext(false) },
-                onNext = { tab?.webView?.findNext(true) },
-                onClose = { findBar = false; tab?.webView?.clearMatches() }
-            )
-        }
-
-        // ---------- 内容区 ----------
-        Box(Modifier.weight(1f).fillMaxWidth()) {
-            if (tab == null) {
-                EmptyHome { vm.addTab(context) }
-            } else if (tab.isHome) {
-                HomePage(
-                    wallpaper = wallpaper,
-                    hasVideoBg = homeVideo.isNotBlank(),
-                    onSearch = { q -> vm.homeNavigate(tab, q) },
-                    onOpenUrl = { url -> vm.homeNavigate(tab, url) },
-                    onScan = onScan
+            // ---------- 加载进度 ----------
+            if (tab?.isLoading == true && !tab.isHome) {
+                androidx.compose.material3.LinearProgressIndicator(
+                    progress = { tab.progress / 100f },
+                    modifier = Modifier.fillMaxWidth().height(2.dp)
                 )
             } else {
-                key(tab.id) {
-                    WebContent(tab, vm)
-                }
-                if (tab.loadError) {
-                    ErrorPage(onRetry = { tab.webView?.reload() })
-                }
+                Spacer(Modifier.height(2.dp))
             }
-        }
 
-        // ---------- 标签条（仅多标签时显示） ----------
-        if (vm.tabs.size > 1) {
-            TabStrip(vm)
-        }
+            // ---------- 页内查找 ----------
+            if (findBar) {
+                FindBar(
+                    query = findQuery,
+                    onQueryChange = { q ->
+                        findQuery = q
+                        tab?.webView?.findAllAsync(q)
+                    },
+                    onPrev = { tab?.webView?.findNext(false) },
+                    onNext = { tab?.webView?.findNext(true) },
+                    onClose = { findBar = false; tab?.webView?.clearMatches() }
+                )
+            }
 
-        // ---------- 底部工具栏 ----------
-        val barTint = if (hasBg) Color.White else MaterialTheme.colorScheme.onSurface
-        Surface(
-            color = if (hasBg) Color.Transparent else MaterialTheme.colorScheme.surface,
-            tonalElevation = if (hasBg) 0.dp else 3.dp
-        ) {
-            if (tab?.isHome != false) {
-                // 主页：五键导航底栏 ← → ⌂ ☰ ↻（整体上抬，按钮加大）
-                Row(
-                    Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceEvenly
-                ) {
-                    IconButton(onClick = { tab?.webView?.goBack() }, enabled = tab?.canGoBack == true, modifier = Modifier.size(56.dp)) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, "后退", tint = barTint, modifier = Modifier.size(28.dp))
-                    }
-                    IconButton(onClick = { tab?.webView?.goForward() }, enabled = tab?.canGoForward == true, modifier = Modifier.size(56.dp)) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowForward, "前进", tint = barTint, modifier = Modifier.size(28.dp))
-                    }
-                    IconButton(onClick = { tab?.let { vm.goHome(it) } }, modifier = Modifier.size(56.dp)) {
-                        Icon(Icons.Filled.Home, "主页", tint = barTint, modifier = Modifier.size(28.dp))
-                    }
-                    IconButton(onClick = { menuOpen = true }, modifier = Modifier.size(56.dp)) {
-                        Icon(Icons.Filled.Menu, "菜单", tint = barTint, modifier = Modifier.size(28.dp))
-                    }
-                    IconButton(onClick = { tab?.webView?.reload() }, enabled = tab?.webView != null, modifier = Modifier.size(56.dp)) {
-                        Icon(Icons.Filled.Refresh, "刷新", tint = barTint, modifier = Modifier.size(28.dp))
-                    }
-                }
-            } else {
-                // 浏览：导航 + 地址胶囊 + 菜单
-                Row(
-                    Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    IconButton(onClick = { tab.webView?.goBack() }, enabled = tab.canGoBack, modifier = Modifier.size(52.dp)) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, "后退", modifier = Modifier.size(26.dp))
-                    }
-                    AddressPill(
-                        tab = tab,
-                        modifier = Modifier.weight(1f),
-                        onNavigate = { input -> vm.homeNavigate(tab, input) }
+            // ---------- 内容区 ----------
+            Box(Modifier.weight(1f).fillMaxWidth()) {
+                if (tab == null) {
+                    EmptyHome { vm.addTab(context) }
+                } else if (tab.isHome) {
+                    HomePage(
+                        wallpaper = wallpaper,
+                        hasVideoBg = homeVideo.isNotBlank(),
+                        onSearch = { q -> vm.homeNavigate(tab, q) },
+                        onOpenUrl = { url -> vm.homeNavigate(tab, url) },
+                        onScan = onScan
                     )
-                    IconButton(onClick = { menuOpen = true }) {
-                        Icon(Icons.Filled.MoreVert, "菜单")
+                } else {
+                    key(tab.id) {
+                        WebContent(tab, vm)
+                    }
+                    if (tab.loadError) {
+                        ErrorPage(onRetry = { tab.webView?.reload() })
                     }
                 }
             }
-        }
-    }
 
-    // ---------- 菜单面板（底部弹出，宫格样式） ----------
-    if (menuOpen) {
-        MenuSheet(
-            tab = tab,
-            onDismiss = { menuOpen = false },
-            onRunCommand = { ownerId, cmd, isPlugin ->
-                menuOpen = false
-                val wv = tab?.webView
-                if (wv != null) {
-                    if (isPlugin) com.java.myapplication.plugin.PluginMenu.run(wv, ownerId, cmd)
-                    else tab.scriptEngine?.runMenu(wv, ownerId, cmd)
-                }
-            },
-            onAction = { action ->
-                menuOpen = false
-                handleMenuAction(action, vm, tab, context,
-                    onOpenSettings, onOpenBookmarks, onOpenHistory, onOpenAi, onOpenDownloads, onAskAi, onScan) { findBar = true }
+            // ---------- 标签条（仅多标签时显示） ----------
+            if (vm.tabs.size > 1) {
+                TabStrip(vm)
             }
-        )
-    }
+
+            // ---------- 底部工具栏 ----------
+            val barTint = if (hasBg) Color.White else MiuixTheme.colorScheme.onSurface
+            if (hasBg) {
+                // 主页有壁纸：工具栏透明浮在背景上
+                BottomBarContent(
+                    tab = tab,
+                    vm = vm,
+                    barTint = barTint,
+                    onMenu = { menuOpen = true }
+                )
+            } else {
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    cornerRadius = 0.dp,
+                    insideMargin = PaddingValues(0.dp),
+                    colors = CardDefaults.defaultColors(
+                        color = MiuixTheme.colorScheme.surface
+                    )
+                ) {
+                    BottomBarContent(
+                        tab = tab,
+                        vm = vm,
+                        barTint = barTint,
+                        onMenu = { menuOpen = true }
+                    )
+                }
+            }
+        }
+
+        // ---------- 菜单面板 ----------
+        if (menuOpen) {
+            MenuSheet(
+                tab = tab,
+                onDismiss = { menuOpen = false },
+                onRunCommand = { ownerId, cmd, isPlugin ->
+                    menuOpen = false
+                    val wv = tab?.webView
+                    if (wv != null) {
+                        if (isPlugin) com.java.myapplication.plugin.PluginMenu.run(wv, ownerId, cmd)
+                        else tab.scriptEngine?.runMenu(wv, ownerId, cmd)
+                    }
+                },
+                onAction = { action ->
+                    menuOpen = false
+                    handleMenuAction(
+                        action, vm, tab, context,
+                        onOpenSettings, onOpenBookmarks, onOpenHistory, onOpenAi,
+                        onOpenDownloads, onAskAi, onScan
+                    ) { findBar = true }
+                }
+            )
+        }
     }
 }
 
-// ================= 菜单 =================
+/** 底部工具栏内容：主页 5 键 / 浏览 3 段（后退 + 地址 + 菜单） */
+@Composable
+private fun BottomBarContent(
+    tab: Tab?,
+    vm: BrowserViewModel,
+    barTint: Color,
+    onMenu: () -> Unit
+) {
+    if (tab?.isHome != false) {
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceEvenly
+        ) {
+            BarGlyph("‹", enabled = tab?.canGoBack == true, tint = barTint) {
+                tab?.webView?.goBack()
+            }
+            BarGlyph("›", enabled = tab?.canGoForward == true, tint = barTint) {
+                tab?.webView?.goForward()
+            }
+            BarGlyph("⌂", enabled = true, tint = barTint) {
+                tab?.let { vm.goHome(it) }
+            }
+            BarGlyph("☰", enabled = true, tint = barTint, onClick = onMenu)
+            BarGlyph("↻", enabled = tab?.webView != null, tint = barTint) {
+                tab?.webView?.reload()
+            }
+        }
+    } else {
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            BarGlyph("‹", enabled = tab.canGoBack, tint = MiuixTheme.colorScheme.onSurface) {
+                tab.webView?.goBack()
+            }
+            AddressPill(
+                tab = tab,
+                modifier = Modifier.weight(1f),
+                onNavigate = { input -> vm.homeNavigate(tab, input) }
+            )
+            BarGlyph("☰", enabled = true, tint = MiuixTheme.colorScheme.onSurface, onClick = onMenu)
+        }
+    }
+}
+
+/** 工具栏图标位：统一 52dp 触达区 + 居中字形 */
+@Composable
+private fun BarGlyph(
+    glyph: String,
+    enabled: Boolean,
+    tint: Color,
+    onClick: () -> Unit
+) {
+    Box(
+        Modifier
+            .size(52.dp)
+            .clip(RoundedCornerShape(16.dp))
+            .clickable(enabled = enabled, onClick = onClick),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            glyph,
+            fontSize = MiuixTheme.textStyles.title2.fontSize,
+            color = if (enabled) tint else tint.copy(alpha = 0.3f)
+        )
+    }
+}
+
+// ================= 菜单面板 =================
 
 private enum class MenuAction {
     HOME, NEW_TAB, BOOKMARK, BOOKMARKS, HISTORY, ADD_SHORTCUT,
     FIND, TRANSLATE, DESKTOP, SHARE, COPY_LINK, AI, ASK_SELECTION, SCAN, SETTINGS, DOWNLOADS
 }
 
-/** 底部弹出菜单面板：时间日期头 + 图标宫格 */
-@OptIn(ExperimentalMaterial3Api::class)
+/** 底部弹出菜单：时间日期头 + 图标宫格 + 扩展命令 */
 @Composable
 private fun MenuSheet(
     tab: Tab?,
@@ -263,91 +294,113 @@ private fun MenuSheet(
     onRunCommand: (ownerId: String, cmd: String, isPlugin: Boolean) -> Unit,
     onAction: (MenuAction) -> Unit
 ) {
-    ModalBottomSheet(onDismissRequest = onDismiss) {
-        // 头部：时间 + 日期
-        val now = remember { java.util.Date() }
-        val time = remember { java.text.SimpleDateFormat("HH:mm", java.util.Locale.CHINA).format(now) }
-        val day = remember { java.text.SimpleDateFormat("M月d日", java.util.Locale.CHINA).format(now) }
-        val week = remember {
-            arrayOf("周日", "周一", "周二", "周三", "周四", "周五", "周六")[
-                java.util.Calendar.getInstance().get(java.util.Calendar.DAY_OF_WEEK) - 1]
-        }
-        Row(
-            Modifier.fillMaxWidth().padding(horizontal = 24.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(time, style = MaterialTheme.typography.displaySmall)
-            Spacer(Modifier.width(14.dp))
-            Column {
-                Text(day, style = MaterialTheme.typography.titleSmall)
-                Text(week, style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+    OverlayBottomSheet(show = true, onDismissRequest = onDismiss) {
+        Column(Modifier.verticalScroll(rememberScrollState())) {
+            // 头部：时间 + 日期
+            val now = remember { java.util.Date() }
+            val time = remember {
+                java.text.SimpleDateFormat("HH:mm", java.util.Locale.CHINA).format(now)
             }
-        }
-        Spacer(Modifier.height(18.dp))
-
-        // 宫格项
-        val items = buildList {
-            add(Triple(Icons.Filled.Home, "回主页", MenuAction.HOME))
-            add(Triple(Icons.Filled.Add, "新建标签", MenuAction.NEW_TAB))
-            add(Triple(Icons.Filled.Star, "书签", MenuAction.BOOKMARKS))
-            add(Triple(Icons.Filled.DateRange, "历史记录", MenuAction.HISTORY))
-            add(Triple(Icons.Filled.List, "下载", MenuAction.DOWNLOADS))
-            add(Triple(Icons.Filled.Settings, "设置", MenuAction.SETTINGS))
-            add(Triple(Icons.Filled.Search, "扫一扫", MenuAction.SCAN))
-            if (tab != null && !tab.isHome) {
-                add(Triple(
-                    if (Store.isBookmarked(tab.url)) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
-                    if (Store.isBookmarked(tab.url)) "取消收藏" else "收藏本页", MenuAction.BOOKMARK))
-                add(Triple(Icons.Filled.Share, "分享", MenuAction.SHARE))
-                add(Triple(Icons.Filled.List, "复制链接", MenuAction.COPY_LINK))
-                add(Triple(Icons.Filled.Search, "页内查找", MenuAction.FIND))
-                add(Triple(Icons.Filled.Refresh, "翻译本页", MenuAction.TRANSLATE))
-                add(Triple(Icons.Filled.Search, "选中问 AI", MenuAction.ASK_SELECTION))
-                add(Triple(
-                    if (Settings.desktopMode) Icons.Filled.Phone else Icons.Filled.Home,
-                    if (Settings.desktopMode) "手机模式" else "桌面模式", MenuAction.DESKTOP))
-                add(Triple(Icons.Filled.Add, "加到主页", MenuAction.ADD_SHORTCUT))
+            val day = remember {
+                java.text.SimpleDateFormat("M月d日", java.util.Locale.CHINA).format(now)
             }
-            if (!Settings.aiBlocked) add(Triple(Icons.Filled.Face, "AI 助手", MenuAction.AI))
-        }
-
-        items.chunked(5).forEach { row ->
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                row.forEach { (icon, label, action) ->
-                    MenuCell(icon, label) { onAction(action) }
-                }
-                repeat(5 - row.size) { Spacer(Modifier.width(64.dp)) }
+            val week = remember {
+                arrayOf("周日", "周一", "周二", "周三", "周四", "周五", "周六")[
+                    java.util.Calendar.getInstance().get(java.util.Calendar.DAY_OF_WEEK) - 1]
             }
-            Spacer(Modifier.height(10.dp))
-        }
-
-        // ---------- 脚本 / 插件命令（当前页注册的才出现） ----------
-        val scriptCmds = com.java.myapplication.userscript.ScriptMenu.items.toList()
-        val pluginCmds = com.java.myapplication.plugin.PluginMenu.items.toList()
-        if (scriptCmds.isNotEmpty() || pluginCmds.isNotEmpty()) {
-            HorizontalDivider(Modifier.padding(horizontal = 24.dp, vertical = 6.dp))
-            Text(
-                "扩展命令",
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 24.dp, vertical = 4.dp)
-            )
-            Column(Modifier.fillMaxWidth().padding(horizontal = 8.dp)) {
-                scriptCmds.forEach { (sid, cmd) ->
-                    ExtCommandRow("脚本 · " + cmd) { onRunCommand(sid, cmd, false) }
-                }
-                pluginCmds.forEach { (pid, cmd) ->
-                    ExtCommandRow("插件 · " + cmd) { onRunCommand(pid, cmd, true) }
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    time,
+                    fontSize = MiuixTheme.textStyles.title1.fontSize,
+                    color = MiuixTheme.colorScheme.onSurface
+                )
+                Spacer(Modifier.width(14.dp))
+                Column {
+                    Text(
+                        day,
+                        fontSize = MiuixTheme.textStyles.body2.fontSize,
+                        color = MiuixTheme.colorScheme.onSurface
+                    )
+                    Text(
+                        week,
+                        fontSize = MiuixTheme.textStyles.footnote1.fontSize,
+                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary
+                    )
                 }
             }
+            Spacer(Modifier.height(14.dp))
+
+            // 宫格项
+            val items = buildList {
+                add(Triple("⌂", "回主页", MenuAction.HOME))
+                add(Triple("＋", "新建标签", MenuAction.NEW_TAB))
+                add(Triple("★", "书签", MenuAction.BOOKMARKS))
+                add(Triple("🕘", "历史记录", MenuAction.HISTORY))
+                add(Triple("⬇", "下载", MenuAction.DOWNLOADS))
+                add(Triple("⚙", "设置", MenuAction.SETTINGS))
+                add(Triple("⛶", "扫一扫", MenuAction.SCAN))
+                if (tab != null && !tab.isHome) {
+                    add(Triple(
+                        if (Store.isBookmarked(tab.url)) "♥" else "♡",
+                        if (Store.isBookmarked(tab.url)) "取消收藏" else "收藏本页",
+                        MenuAction.BOOKMARK
+                    ))
+                    add(Triple("↗", "分享", MenuAction.SHARE))
+                    add(Triple("⧉", "复制链接", MenuAction.COPY_LINK))
+                    add(Triple("🔍", "页内查找", MenuAction.FIND))
+                    add(Triple("文", "翻译本页", MenuAction.TRANSLATE))
+                    add(Triple("?", "选中问 AI", MenuAction.ASK_SELECTION))
+                    add(Triple(
+                        if (Settings.desktopMode) "📱" else "🖥",
+                        if (Settings.desktopMode) "手机模式" else "桌面模式",
+                        MenuAction.DESKTOP
+                    ))
+                    add(Triple("＋", "加到主页", MenuAction.ADD_SHORTCUT))
+                }
+                if (!Settings.aiBlocked) add(Triple("✦", "AI 助手", MenuAction.AI))
+            }
+
+            items.chunked(5).forEach { row ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                    row.forEach { (glyph, label, action) ->
+                        MenuCell(glyph, label) { onAction(action) }
+                    }
+                    repeat(5 - row.size) { Spacer(Modifier.width(64.dp)) }
+                }
+                Spacer(Modifier.height(10.dp))
+            }
+
+            // ---------- 脚本 / 插件命令 ----------
+            val scriptCmds = com.java.myapplication.userscript.ScriptMenu.items.toList()
+            val pluginCmds = com.java.myapplication.plugin.PluginMenu.items.toList()
+            if (scriptCmds.isNotEmpty() || pluginCmds.isNotEmpty()) {
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    "扩展命令",
+                    fontSize = MiuixTheme.textStyles.footnote1.fontSize,
+                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                    modifier = Modifier.padding(horizontal = 24.dp, vertical = 4.dp)
+                )
+                Column(Modifier.fillMaxWidth().padding(horizontal = 8.dp)) {
+                    scriptCmds.forEach { (sid, cmd) ->
+                        ExtCommandRow("脚本 · " + cmd) { onRunCommand(sid, cmd, false) }
+                    }
+                    pluginCmds.forEach { (pid, cmd) ->
+                        ExtCommandRow("插件 · " + cmd) { onRunCommand(pid, cmd, true) }
+                    }
+                }
+            }
+            Spacer(Modifier.height(28.dp))
         }
-        Spacer(Modifier.height(28.dp))
     }
 }
 
+/** 宫格单元：圆形底 + 字形 + 标签 */
 @Composable
-private fun MenuCell(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, onClick: () -> Unit) {
+private fun MenuCell(glyph: String, label: String, onClick: () -> Unit) {
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier
@@ -358,13 +411,22 @@ private fun MenuCell(icon: androidx.compose.ui.graphics.vector.ImageVector, labe
     ) {
         Box(
             Modifier.size(48.dp).clip(CircleShape)
-                .background(MaterialTheme.colorScheme.surfaceVariant),
+                .background(MiuixTheme.colorScheme.secondaryContainer),
             contentAlignment = Alignment.Center
         ) {
-            Icon(icon, label, tint = MaterialTheme.colorScheme.primary)
+            Text(
+                glyph,
+                fontSize = MiuixTheme.textStyles.title3.fontSize,
+                color = MiuixTheme.colorScheme.primary
+            )
         }
         Spacer(Modifier.height(5.dp))
-        Text(label, style = MaterialTheme.typography.labelSmall, maxLines = 1)
+        Text(
+            label,
+            fontSize = MiuixTheme.textStyles.footnote2.fontSize,
+            color = MiuixTheme.colorScheme.onSurface,
+            maxLines = 1
+        )
     }
 }
 
@@ -377,8 +439,14 @@ private fun ExtCommandRow(label: String, onClick: () -> Unit) {
             .padding(horizontal = 16.dp, vertical = 11.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(label, style = MaterialTheme.typography.bodyMedium, maxLines = 1,
-            overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+        Text(
+            label,
+            fontSize = MiuixTheme.textStyles.body2.fontSize,
+            color = MiuixTheme.colorScheme.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f)
+        )
     }
 }
 
@@ -407,7 +475,9 @@ private fun handleMenuAction(
         MenuAction.FIND -> onFind()
         MenuAction.TRANSLATE -> tab?.let { t ->
             if (t.url.startsWith("http")) t.webView?.loadUrl(Settings.pageTranslateUrl(t.url))
-            else android.widget.Toast.makeText(context, "当前页面不支持翻译", android.widget.Toast.LENGTH_SHORT).show()
+            else android.widget.Toast.makeText(
+                context, "当前页面不支持翻译", android.widget.Toast.LENGTH_SHORT
+            ).show()
         }
         MenuAction.DESKTOP -> {
             Settings.desktopMode = !Settings.desktopMode
@@ -421,7 +491,9 @@ private fun handleMenuAction(
             context.startActivity(android.content.Intent.createChooser(i, "分享"))
         }
         MenuAction.COPY_LINK -> tab?.let {
-            val cm = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+            val cm = context.getSystemService(
+                android.content.Context.CLIPBOARD_SERVICE
+            ) as android.content.ClipboardManager
             cm.setPrimaryClip(android.content.ClipData.newPlainText("url", it.url))
             android.widget.Toast.makeText(context, "链接已复制", android.widget.Toast.LENGTH_SHORT).show()
         }
@@ -429,7 +501,9 @@ private fun handleMenuAction(
         MenuAction.ASK_SELECTION -> tab?.let { t ->
             vm.selectedText(t) { sel ->
                 if (sel.isBlank()) {
-                    android.widget.Toast.makeText(context, "先长按选中一段文字", android.widget.Toast.LENGTH_SHORT).show()
+                    android.widget.Toast.makeText(
+                        context, "先长按选中一段文字", android.widget.Toast.LENGTH_SHORT
+                    ).show()
                 } else {
                     onAskAi("这是什么？\n\n【选中的文字】\n" + sel.take(1500))
                 }
@@ -452,45 +526,65 @@ private fun AddressPill(tab: Tab, modifier: Modifier, onNavigate: (String) -> Un
         if (!editing) text = if (tab.searchQuery.isNotEmpty()) tab.searchQuery else tab.url
     }
 
-    TextField(
-        value = text,
-        onValueChange = { text = it },
-        modifier = modifier
-            .clip(CircleShape)
-            .onFocusChanged { f ->
-                editing = f.isFocused
-                if (f.isFocused) text = if (tab.searchQuery.isNotEmpty()) tab.searchQuery else tab.url
-            },
-        placeholder = { Text("搜索或输入网址", style = MaterialTheme.typography.bodySmall) },
-        singleLine = true,
-        leadingIcon = {
-            if (tab.url.startsWith("https://")) Text("🔒", style = MaterialTheme.typography.bodySmall)
-            else Icon(Icons.Filled.Search, null, Modifier.size(16.dp))
-        },
-        trailingIcon = {
-            when {
-                editing && text.isNotEmpty() ->
-                    IconButton(onClick = { text = "" }) { Icon(Icons.Filled.Close, "清空", Modifier.size(16.dp)) }
-                tab.isLoading ->
-                    IconButton(onClick = { tab.webView?.stopLoading() }) { Icon(Icons.Filled.Close, "停止", Modifier.size(16.dp)) }
-                else ->
-                    IconButton(onClick = { tab.webView?.reload() }) { Icon(Icons.Filled.Refresh, "刷新", Modifier.size(16.dp)) }
+    Card(
+        modifier = modifier.padding(horizontal = 4.dp),
+        cornerRadius = 22.dp,
+        insideMargin = PaddingValues(horizontal = 2.dp, vertical = 0.dp),
+        colors = CardDefaults.defaultColors(
+            color = MiuixTheme.colorScheme.secondaryContainer
+        )
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Spacer(Modifier.width(12.dp))
+            Text(
+                if (tab.url.startsWith("https://")) "🔒" else "🔍",
+                fontSize = MiuixTheme.textStyles.footnote1.fontSize
+            )
+            Box(Modifier.weight(1f)) {
+                TextField(
+                    value = text,
+                    onValueChange = { text = it },
+                    label = "搜索或输入网址",
+                    useLabelAsPlaceholder = true,
+                    singleLine = true,
+                    modifier = Modifier.onFocusChanged { f ->
+                        editing = f.isFocused
+                        if (f.isFocused) {
+                            text = if (tab.searchQuery.isNotEmpty()) tab.searchQuery else tab.url
+                        }
+                    },
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Go),
+                    onKeyboardAction = {
+                        onNavigate(text)
+                        keyboard?.hide()
+                    }
+                )
             }
-        },
-        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Go),
-        keyboardActions = KeyboardActions(onGo = {
-            onNavigate(text)
-            keyboard?.hide()
-        }),
-        colors = TextFieldDefaults.colors(
-            focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
-            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
-            focusedIndicatorColor = Color.Transparent,
-            unfocusedIndicatorColor = Color.Transparent
-        ),
-        textStyle = MaterialTheme.typography.bodySmall
-    )
+            // 尾部动作：编辑中清空 / 加载中停止 / 其余刷新
+            val tailGlyph = when {
+                editing && text.isNotEmpty() -> "✕"
+                tab.isLoading -> "✕"
+                else -> "↻"
+            }
+            val tailAction: () -> Unit = when {
+                editing && text.isNotEmpty() -> ({ text = "" })
+                tab.isLoading -> ({ tab.webView?.stopLoading() })
+                else -> ({ tab.webView?.reload() })
+            }
+            Box(
+                Modifier.size(40.dp).clip(CircleShape).clickable(onClick = tailAction),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    tailGlyph,
+                    fontSize = MiuixTheme.textStyles.footnote1.fontSize,
+                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary
+                )
+            }
+        }
+    }
 }
+
 // ================= 其余组件 =================
 
 @Composable
@@ -501,22 +595,36 @@ private fun FindBar(
     onNext: () -> Unit,
     onClose: () -> Unit
 ) {
-    Surface(color = MaterialTheme.colorScheme.surface, tonalElevation = 2.dp) {
-        Row(
-            Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            TextField(
-                value = query,
-                onValueChange = onQueryChange,
-                modifier = Modifier.weight(1f).height(52.dp),
-                placeholder = { Text("在页面中查找", style = MaterialTheme.typography.bodySmall) },
-                singleLine = true,
-                textStyle = MaterialTheme.typography.bodySmall
-            )
-            IconButton(onClick = onPrev) { Icon(Icons.Filled.KeyboardArrowUp, "上一个") }
-            IconButton(onClick = onNext) { Icon(Icons.Filled.KeyboardArrowDown, "下一个") }
-            IconButton(onClick = onClose) { Icon(Icons.Filled.Close, "关闭") }
+    Card(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp),
+        cornerRadius = 18.dp,
+        insideMargin = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
+        colors = CardDefaults.defaultColors(
+            color = MiuixTheme.colorScheme.secondaryContainer
+        )
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.weight(1f)) {
+                TextField(
+                    value = query,
+                    onValueChange = onQueryChange,
+                    label = "在页面中查找",
+                    useLabelAsPlaceholder = true,
+                    singleLine = true
+                )
+            }
+            Box(
+                Modifier.size(40.dp).clip(CircleShape).clickable(onClick = onPrev),
+                contentAlignment = Alignment.Center
+            ) { Text("↑", fontSize = MiuixTheme.textStyles.footnote1.fontSize) }
+            Box(
+                Modifier.size(40.dp).clip(CircleShape).clickable(onClick = onNext),
+                contentAlignment = Alignment.Center
+            ) { Text("↓", fontSize = MiuixTheme.textStyles.footnote1.fontSize) }
+            Box(
+                Modifier.size(40.dp).clip(CircleShape).clickable(onClick = onClose),
+                contentAlignment = Alignment.Center
+            ) { Text("✕", fontSize = MiuixTheme.textStyles.footnote1.fontSize) }
         }
     }
 }
@@ -524,17 +632,14 @@ private fun FindBar(
 /**
  * WebView 宿主。
  *
- * 之前把「把 View 从父容器摘下来」写进了 update 里，而 update 在重组时会反复执行，
- * 于是 WebView 被不断摘离窗口、停止绘制 —— 表现就是网页白屏、页面不显示。
- * 现在只在创建宿主时摘一次（切换标签/切换页面复用同一个 WebView 才需要），
- * 展示期间 WebView 始终挂在窗口上。
+ * 只在创建宿主时把复用的 WebView 从旧父容器摘下（否则挂载会 "already has a parent"），
+ * 展示期间始终保持挂载，避免重组时反复摘离导致的网页白屏。
  */
 @Composable
 private fun WebContent(tab: Tab, vm: BrowserViewModel) {
     AndroidView(
         factory = { ctx ->
             val w = vm.ensureWebView(ctx, tab)
-            // 复用的 WebView 可能还挂在旧宿主上，先摘下来，否则宿主挂载时会 "already has a parent"
             (w.parent as? android.view.ViewGroup)?.removeView(w)
             w.layoutParams = android.view.ViewGroup.LayoutParams(
                 android.view.ViewGroup.LayoutParams.MATCH_PARENT,
@@ -555,34 +660,44 @@ private fun TabStrip(vm: BrowserViewModel) {
     ) {
         itemsIndexed(vm.tabs, key = { _, t -> t.id }) { index, t ->
             val selected = index == vm.currentIndex
-            Surface(
-                color = if (selected) MaterialTheme.colorScheme.primaryContainer
-                else MaterialTheme.colorScheme.surfaceVariant,
-                shape = RoundedCornerShape(16.dp),
+            Card(
                 modifier = Modifier
                     .padding(end = 6.dp)
-                    .clickable { vm.currentIndex = index }
+                    .clickable { vm.currentIndex = index },
+                cornerRadius = 16.dp,
+                insideMargin = PaddingValues(start = 12.dp, end = 2.dp, top = 4.dp, bottom = 4.dp),
+                colors = CardDefaults.defaultColors(
+                    color = if (selected) MiuixTheme.colorScheme.primaryContainer
+                    else MiuixTheme.colorScheme.secondaryContainer
+                )
             ) {
-                Row(
-                    Modifier.padding(start = 12.dp, end = 2.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         if (t.isHome) "主页" else t.title,
-                        style = MaterialTheme.typography.labelMedium,
+                        fontSize = MiuixTheme.textStyles.footnote1.fontSize,
+                        color = if (selected) MiuixTheme.colorScheme.onPrimaryContainer
+                        else MiuixTheme.colorScheme.onSurface,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.width(96.dp)
                     )
-                    IconButton(onClick = { vm.closeTab(index) }, modifier = Modifier.size(24.dp)) {
-                        Icon(Icons.Filled.Close, "关闭标签", Modifier.size(14.dp))
+                    Box(
+                        Modifier.size(24.dp).clip(CircleShape)
+                            .clickable { vm.closeTab(index) },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text("✕", fontSize = MiuixTheme.textStyles.footnote2.fontSize)
                     }
                 }
             }
         }
         item {
-            IconButton(onClick = { vm.addTab(context) }, modifier = Modifier.size(32.dp)) {
-                Icon(Icons.Filled.Add, "新建标签")
+            Box(
+                Modifier.size(32.dp).clip(CircleShape)
+                    .clickable { vm.addTab(context) },
+                contentAlignment = Alignment.Center
+            ) {
+                Text("＋", fontSize = MiuixTheme.textStyles.body2.fontSize)
             }
         }
     }
@@ -595,12 +710,16 @@ private fun EmptyHome(onNewTab: () -> Unit) {
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Text("没有打开的标签", style = MaterialTheme.typography.titleMedium)
+        Text(
+            "没有打开的标签",
+            fontSize = MiuixTheme.textStyles.title3.fontSize,
+            color = MiuixTheme.colorScheme.onBackground
+        )
         Spacer(Modifier.height(12.dp))
         Text(
             "＋ 新建标签",
-            color = MaterialTheme.colorScheme.primary,
-            style = MaterialTheme.typography.bodyLarge,
+            fontSize = MiuixTheme.textStyles.body1.fontSize,
+            color = MiuixTheme.colorScheme.primary,
             modifier = Modifier.clickable(onClick = onNewTab)
         )
     }
@@ -609,17 +728,26 @@ private fun EmptyHome(onNewTab: () -> Unit) {
 @Composable
 private fun ErrorPage(onRetry: () -> Unit) {
     Column(
-        Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
+        Modifier.fillMaxSize().background(MiuixTheme.colorScheme.background),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Icon(Icons.Filled.Warning, null, Modifier.size(48.dp), tint = MaterialTheme.colorScheme.error)
+        Text(
+            "⚠",
+            fontSize = MiuixTheme.textStyles.title1.fontSize,
+            color = MiuixTheme.colorScheme.error
+        )
         Spacer(Modifier.height(12.dp))
-        Text("页面加载失败", style = MaterialTheme.typography.titleMedium)
+        Text(
+            "页面加载失败",
+            fontSize = MiuixTheme.textStyles.title3.fontSize,
+            color = MiuixTheme.colorScheme.onBackground
+        )
         Spacer(Modifier.height(8.dp))
         Text(
             "点按重试",
-            color = MaterialTheme.colorScheme.primary,
+            fontSize = MiuixTheme.textStyles.body1.fontSize,
+            color = MiuixTheme.colorScheme.primary,
             modifier = Modifier.clickable(onClick = onRetry)
         )
     }

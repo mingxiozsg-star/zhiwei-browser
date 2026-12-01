@@ -2,31 +2,20 @@ package com.java.myapplication.ui
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -35,6 +24,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
@@ -44,14 +34,28 @@ import com.java.myapplication.mcp.McpClient
 import com.java.myapplication.mcp.McpServer
 import com.java.myapplication.mcp.McpStore
 import com.java.myapplication.plugin.PluginStore
+import com.java.myapplication.ui.miuix.MxGroup
+import com.java.myapplication.ui.miuix.MxItem
+import com.java.myapplication.ui.miuix.MxNote
+import com.java.myapplication.ui.miuix.MxSection
+import com.java.myapplication.ui.miuix.MxSwitch
 import com.java.myapplication.userscript.ScriptLog
 import com.java.myapplication.userscript.ScriptStore
 import kotlinx.coroutines.launch
+import top.yukonga.miuix.kmp.basic.Card
+import top.yukonga.miuix.kmp.basic.CardDefaults
+import top.yukonga.miuix.kmp.basic.Switch
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.basic.TextField
+import top.yukonga.miuix.kmp.overlay.OverlayDialog
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
- * 扩展管理页：用户脚本 / 插件 / MCP 三个二级页。
- * 统一形态：顶部总开关 + 列表卡片（开关 + 元信息 + 删除），底部「安装」。
- * 不做花哨交互，重点是信息密度与可操作性。
+ * 扩展管理页：用户脚本 / 插件 / MCP 三个二级页（Miuix 重写）。
+ *
+ * 业务逻辑一行未动：脚本安装解析、插件设置读写、MCP 服务端增删与连通性测试
+ * 全部保持原样。仅把 Material3 的 Surface / AlertDialog / OutlinedButton /
+ * OutlinedTextField / Switch 换成 Miuix 对应组件，去掉自绘缩放的冗余。
  */
 
 // ================= 用户脚本 =================
@@ -85,22 +89,19 @@ fun UserscriptsPage() {
         pending = if (s == null) "安装失败：缺少 ==UserScript== 元数据块" else "已安装：${s.name}"
     }
 
-    SectionTitle("总开关")
-    SwitchSetting(
-        "启用用户脚本（Tampermonkey 兼容）",
-        Settings.userscriptsEnabled
-    ) { Settings.userscriptsEnabled = it }
+    MxSection("总开关")
+    MxGroup {
+        MxSwitch(
+            "启用用户脚本（Tampermonkey 兼容）",
+            checked = Settings.userscriptsEnabled
+        ) { Settings.userscriptsEnabled = it }
+    }
 
     val list = ScriptStore.all()
     if (list.isEmpty()) {
-        Text(
-            "还没有用户脚本。点击下方「安装 .user.js」从文件导入，\n也支持在网页里点开 *.user.js 链接直接安装。",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)
-        )
+        MxNote("还没有用户脚本。点下方「安装 .user.js」从文件导入，也支持在网页里点开 *.user.js 链接直接安装。")
     } else {
-        SectionTitle("已安装 ${list.size} 个")
+        MxSection("已安装 ${list.size} 个")
         list.forEach { s ->
             ExtensionCard(
                 title = s.name + if (s.version.isNotBlank()) "  v${s.version}" else "",
@@ -116,63 +117,71 @@ fun UserscriptsPage() {
                 extra = {
                     Text(
                         "GM 存储 ${ScriptStore.storeSize(s.id)} 项 · ${s.runAt.replace("document-", "")}",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        fontSize = MiuixTheme.textStyles.footnote2.fontSize,
+                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary
                     )
                 }
             )
         }
     }
 
-    SectionTitle("操作")
-    Box(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
-        OutlinedButton(onClick = { picker.launch(arrayOf("*/*")) }) { Text("安装 .user.js") }
-    }
-    Box(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
-        OutlinedButton(onClick = { showLog = true }) { Text("查看运行日志（${ScriptLog.entries.size}）") }
+    MxSection("操作")
+    MxGroup {
+        MxItem("安装 .user.js", "从本地文件导入脚本", onClick = { picker.launch(arrayOf("*/*")) })
+        MxItem(
+            "查看运行日志（${ScriptLog.entries.size}）",
+            "脚本里的 console.log 与 GM_log 会记录在这里",
+            onClick = { showLog = true }
+        )
     }
 
     if (showLog) {
         val entries = ScriptLog.recent(null, 80).reversed()
-        AlertDialog(
-            onDismissRequest = { showLog = false },
-            title = { Text("用户脚本日志") },
-            text = {
-                Column(
-                    Modifier.fillMaxWidth().height(340.dp)
-                        .verticalScroll(rememberScrollState())
-                ) {
-                    if (entries.isEmpty()) {
-                        Text("暂无日志。脚本里的 console.log 与 GM_log 会出现在这里。",
-                            style = MaterialTheme.typography.bodySmall)
-                    } else {
-                        entries.forEach { e ->
-                            Text(
-                                "[${ScriptStore.byId(e.scriptId)?.name ?: e.scriptId}] ${e.message}",
-                                style = MaterialTheme.typography.bodySmall,
-                                fontFamily = FontFamily.Monospace,
-                                modifier = Modifier.padding(vertical = 3.dp)
-                            )
-                        }
+        OverlayDialog(
+            show = true,
+            title = "用户脚本日志",
+            onDismissRequest = { showLog = false }
+        ) {
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .height(360.dp)
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 24.dp, vertical = 4.dp)
+            ) {
+                if (entries.isEmpty()) {
+                    Text(
+                        "暂无日志。",
+                        fontSize = MiuixTheme.textStyles.body2.fontSize,
+                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary
+                    )
+                } else {
+                    entries.forEach { e ->
+                        Text(
+                            "[${ScriptStore.byId(e.scriptId)?.name ?: e.scriptId}] ${e.message}",
+                            fontSize = MiuixTheme.textStyles.footnote2.fontSize,
+                            fontFamily = FontFamily.Monospace,
+                            modifier = Modifier.padding(vertical = 3.dp)
+                        )
                     }
                 }
-            },
-            confirmButton = {
-                TextButton(onClick = { ScriptLog.clear() }) { Text("清空") }
-            },
-            dismissButton = {
-                TextButton(onClick = { showLog = false }) { Text("关闭") }
             }
-        )
+            Row(
+                Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                MxDialogButton("清空", filled = false, modifier = Modifier.weight(1f)) {
+                    ScriptLog.clear()
+                }
+                MxDialogButton("关闭", filled = true, modifier = Modifier.weight(1f)) {
+                    showLog = false
+                }
+            }
+        }
     }
 
     pending?.let { msg ->
-        AlertDialog(
-            onDismissRequest = { pending = null },
-            title = { Text("提示") },
-            text = { Text(msg) },
-            confirmButton = { TextButton(onClick = { pending = null }) { Text("好") } }
-        )
+        MxAlert(title = "提示", message = msg, onDismiss = { pending = null })
     }
 }
 
@@ -183,15 +192,17 @@ fun PluginsPage() {
     Settings.version.intValue
     PluginStore.version.intValue
 
-    SectionTitle("总开关")
-    SwitchSetting("启用插件", Settings.pluginsEnabled) { Settings.pluginsEnabled = it }
+    MxSection("总开关")
+    MxGroup {
+        MxSwitch("启用插件", checked = Settings.pluginsEnabled) { Settings.pluginsEnabled = it }
+    }
 
     val list = PluginStore.all()
     val builtin = list.filter { it.builtin }
     val user = list.filter { !it.builtin }
 
     if (builtin.isNotEmpty()) {
-        SectionTitle("内置 ${builtin.size} 个")
+        MxSection("内置 ${builtin.size} 个")
         builtin.forEach { p ->
             ExtensionCard(
                 title = p.name + "  v${p.manifest.version}",
@@ -204,8 +215,10 @@ fun PluginsPage() {
                     if (p.manifest.settings.isEmpty()) return@ExtensionCard
                     Column(Modifier.fillMaxWidth()) {
                         p.manifest.settings.forEach { s ->
-                            PluginSettingRow(p.id, s.key, s.label, s.type,
-                                PluginStore.setting(p.id, s.key, s.default) ?: s.default)
+                            PluginSettingRow(
+                                p.id, s.key, s.label, s.type,
+                                PluginStore.setting(p.id, s.key, s.default) ?: s.default
+                            )
                         }
                     }
                 }
@@ -214,14 +227,9 @@ fun PluginsPage() {
     }
 
     if (user.isEmpty()) {
-        Text(
-            "没有第三方插件。插件是带 manifest.json 的目录包，可声明匹配站点、权限与设置项。",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)
-        )
+        MxNote("没有第三方插件。插件是带 manifest.json 的目录包，可声明匹配站点、权限与设置项。")
     } else {
-        SectionTitle("已安装 ${user.size} 个")
+        MxSection("已安装 ${user.size} 个")
         user.forEach { p ->
             ExtensionCard(
                 title = p.name + "  v${p.manifest.version}",
@@ -234,8 +242,10 @@ fun PluginsPage() {
                     if (p.manifest.settings.isEmpty()) return@ExtensionCard
                     Column(Modifier.fillMaxWidth()) {
                         p.manifest.settings.forEach { s ->
-                            PluginSettingRow(p.id, s.key, s.label, s.type,
-                                PluginStore.setting(p.id, s.key, s.default) ?: s.default)
+                            PluginSettingRow(
+                                p.id, s.key, s.label, s.type,
+                                PluginStore.setting(p.id, s.key, s.default) ?: s.default
+                            )
                         }
                     }
                 }
@@ -251,44 +261,64 @@ private fun PluginSettingRow(pid: String, key: String, label: String, type: Stri
         "bool", "boolean" -> {
             val v = value as? Boolean ?: (value?.toString()?.toBooleanStrictOrNull() ?: false)
             Row(
-                Modifier.fillMaxWidth().padding(start = 8.dp, top = 2.dp),
+                Modifier.fillMaxWidth().padding(start = 4.dp, top = 2.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
-                Switch(checked = v, onCheckedChange = { PluginStore.setSetting(pid, key, it) })
+                Text(
+                    label,
+                    Modifier.weight(1f),
+                    fontSize = MiuixTheme.textStyles.body2.fontSize,
+                    color = MiuixTheme.colorScheme.onSurface
+                )
+                Switch(
+                    checked = v,
+                    onCheckedChange = { PluginStore.setSetting(pid, key, it) }
+                )
             }
         }
         "int", "number" -> {
             var text by remember(value) { mutableStateOf(value?.toString() ?: "") }
             Row(
-                Modifier.fillMaxWidth().padding(start = 8.dp, top = 2.dp),
+                Modifier.fillMaxWidth().padding(start = 4.dp, top = 2.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
-                OutlinedTextField(
-                    value = text,
-                    onValueChange = {
-                        text = it.filter { c -> c.isDigit() || c == '-' }
-                        text.toIntOrNull()?.let { n -> PluginStore.setSetting(pid, key, n) }
-                    },
-                    modifier = Modifier.width(110.dp),
-                    singleLine = true
+                Text(
+                    label,
+                    Modifier.weight(1f),
+                    fontSize = MiuixTheme.textStyles.body2.fontSize,
+                    color = MiuixTheme.colorScheme.onSurface
                 )
+                Box(Modifier.width(120.dp)) {
+                    TextField(
+                        value = text,
+                        onValueChange = {
+                            text = it.filter { c -> c.isDigit() || c == '-' }
+                            text.toIntOrNull()?.let { n -> PluginStore.setSetting(pid, key, n) }
+                        },
+                        singleLine = true
+                    )
+                }
             }
         }
         else -> {
             var text by remember(value) { mutableStateOf(value?.toString() ?: "") }
             Row(
-                Modifier.fillMaxWidth().padding(start = 8.dp, top = 2.dp),
+                Modifier.fillMaxWidth().padding(start = 4.dp, top = 2.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
-                OutlinedTextField(
-                    value = text,
-                    onValueChange = { text = it; PluginStore.setSetting(pid, key, it) },
-                    modifier = Modifier.width(140.dp),
-                    singleLine = true
+                Text(
+                    label,
+                    Modifier.weight(1f),
+                    fontSize = MiuixTheme.textStyles.body2.fontSize,
+                    color = MiuixTheme.colorScheme.onSurface
                 )
+                Box(Modifier.width(150.dp)) {
+                    TextField(
+                        value = text,
+                        onValueChange = { text = it; PluginStore.setSetting(pid, key, it) },
+                        singleLine = true
+                    )
+                }
             }
         }
     }
@@ -305,25 +335,19 @@ fun McpPage() {
     var creating by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
 
-    SectionTitle("总开关")
-    SwitchSetting("允许 AI 调用 MCP 工具", Settings.aiMcpTools) { Settings.aiMcpTools = it }
-    Text(
-        "MCP（Model Context Protocol）让知微连接外部工具服务端，\n把对方的工具直接接入内置 AI。传输方式为 Streamable HTTP。",
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)
-    )
+    MxSection("总开关")
+    MxGroup {
+        MxSwitch("允许 AI 调用 MCP 工具", checked = Settings.aiMcpTools) {
+            Settings.aiMcpTools = it
+        }
+    }
+    MxNote("MCP（Model Context Protocol）让知微连接外部工具服务端，把对方的工具直接接入内置 AI。传输方式为 Streamable HTTP。")
 
     val list = McpStore.all()
     if (list.isEmpty()) {
-        Text(
-            "还没有服务端。点下方「添加服务端」，填入形如 https://example.com/mcp 的 JSON-RPC 端点。",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)
-        )
+        MxNote("还没有服务端。点下方「添加服务端」，填入形如 https://example.com/mcp 的 JSON-RPC 端点。")
     } else {
-        SectionTitle("服务端 ${list.size} 个")
+        MxSection("服务端 ${list.size} 个")
         list.forEach { s ->
             val st = McpStore.statusOf(s.id)
             val tools = McpStore.cachedTools(s.id)
@@ -342,22 +366,22 @@ fun McpPage() {
                 extra = {
                     Row(
                         Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        OutlinedButton(onClick = { editing = s }) { Text("编辑") }
-                        OutlinedButton(onClick = {
+                        MxSmallButton("编辑") { editing = s }
+                        MxSmallButton("测试连接") {
                             message = "连接中…"
                             scope.launch {
                                 message = runCatching { McpClient.refresh(s) }
                                     .getOrElse { e -> "连接失败：${e.message}" }
                             }
-                        }) { Text("测试连接") }
+                        }
                     }
                     if (tools.isNotEmpty()) {
                         Text(
                             tools.joinToString("、") { it.name }.take(300),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            fontSize = MiuixTheme.textStyles.footnote2.fontSize,
+                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                             maxLines = 3,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -367,9 +391,9 @@ fun McpPage() {
         }
     }
 
-    SectionTitle("操作")
-    Box(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
-        OutlinedButton(onClick = { creating = true }) { Text("添加服务端") }
+    MxSection("操作")
+    MxGroup {
+        MxItem("添加服务端", "手动填写 JSON-RPC 端点与请求头", onClick = { creating = true })
     }
 
     if (creating || editing != null) {
@@ -391,17 +415,7 @@ fun McpPage() {
     }
 
     message?.let { msg ->
-        AlertDialog(
-            onDismissRequest = { message = null },
-            title = { Text("MCP") },
-            text = {
-                Column(Modifier.fillMaxWidth()
-                    .verticalScroll(rememberScrollState())) {
-                    Text(msg, style = MaterialTheme.typography.bodySmall)
-                }
-            },
-            confirmButton = { TextButton(onClick = { message = null }) { Text("好") } }
-        )
+        MxAlert(title = "MCP", message = msg, onDismiss = { message = null })
     }
 }
 
@@ -415,40 +429,59 @@ private fun McpEditor(init: McpServer?, onDismiss: () -> Unit, onSave: (McpServe
     }
     var enabled by remember { mutableStateOf(init?.enabled ?: true) }
 
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(if (init == null) "添加 MCP 服务端" else "编辑服务端") },
-        text = {
-            Column(Modifier.fillMaxWidth()
-                .verticalScroll(rememberScrollState())) {
-                OutlinedTextField(
-                    value = name, onValueChange = { name = it },
-                    label = { Text("名称") }, modifier = Modifier.fillMaxWidth(), singleLine = true
+    OverlayDialog(
+        show = true,
+        title = if (init == null) "添加 MCP 服务端" else "编辑服务端",
+        onDismissRequest = onDismiss
+    ) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 24.dp, vertical = 4.dp)
+        ) {
+            TextField(
+                value = name,
+                onValueChange = { name = it },
+                label = "名称",
+                useLabelAsPlaceholder = true
+            )
+            Spacer(Modifier.height(10.dp))
+            TextField(
+                value = url,
+                onValueChange = { url = it },
+                label = "端点 URL",
+                useLabelAsPlaceholder = true,
+                singleLine = true
+            )
+            Spacer(Modifier.height(10.dp))
+            Box(Modifier.height(130.dp)) {
+                TextField(
+                    value = headers,
+                    onValueChange = { headers = it },
+                    label = "请求头（每行 Key: Value）",
+                    useLabelAsPlaceholder = true
                 )
-                Spacer(Modifier.height(8.dp))
-                OutlinedTextField(
-                    value = url, onValueChange = { url = it },
-                    label = { Text("端点 URL") }, modifier = Modifier.fillMaxWidth(), singleLine = true,
-                    placeholder = { Text("https://example.com/mcp") }
-                )
-                Spacer(Modifier.height(8.dp))
-                OutlinedTextField(
-                    value = headers, onValueChange = { headers = it },
-                    label = { Text("请求头（每行 Key: Value）") },
-                    modifier = Modifier.fillMaxWidth().height(120.dp),
-                    placeholder = { Text("Authorization: Bearer xxx") }
-                )
-                Spacer(Modifier.height(8.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("启用", Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
-                    Switch(checked = enabled, onCheckedChange = { enabled = it })
-                }
             }
-        },
-        confirmButton = {
-            TextButton(
-                enabled = url.isNotBlank(),
-                onClick = {
+            Spacer(Modifier.height(8.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    "启用",
+                    Modifier.weight(1f),
+                    fontSize = MiuixTheme.textStyles.body1.fontSize,
+                    color = MiuixTheme.colorScheme.onSurface
+                )
+                Switch(checked = enabled, onCheckedChange = { enabled = it })
+            }
+            Spacer(Modifier.height(14.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                MxDialogButton("取消", filled = false, modifier = Modifier.weight(1f)) { onDismiss() }
+                MxDialogButton(
+                    "保存",
+                    filled = true,
+                    modifier = Modifier.weight(1f),
+                    enabled = url.isNotBlank()
+                ) {
                     val h = LinkedHashMap<String, String>()
                     headers.lineSequence().forEach { line ->
                         val i = line.indexOf(':')
@@ -470,14 +503,18 @@ private fun McpEditor(init: McpServer?, onDismiss: () -> Unit, onSave: (McpServe
                         )
                     )
                 }
-            ) { Text("保存") }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("取消") } }
-    )
+            }
+            Spacer(Modifier.height(8.dp))
+        }
+    }
 }
 
-// ================= 通用卡片 =================
+// ================= 通用组件 =================
 
+/**
+ * 扩展条目卡片：标题 + 摘要 + 右侧开关与删除，底部可挂额外内容。
+ * 用 Miuix Card 承载，圆角与配色跟设置页其余卡片一致。
+ */
 @Composable
 private fun ExtensionCard(
     title: String,
@@ -488,46 +525,90 @@ private fun ExtensionCard(
     deletable: Boolean,
     extra: @Composable (() -> Unit)? = null
 ) {
-    Surface(
-        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
-        shape = RoundedCornerShape(18.dp),
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 5.dp)
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 4.dp),
+        insideMargin = PaddingValues(horizontal = 16.dp, vertical = 12.dp)
     ) {
-        Column(Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(
+                    title,
+                    fontSize = MiuixTheme.textStyles.headline1.fontSize,
+                    color = MiuixTheme.colorScheme.onSurface,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+                if (subtitle.isNotBlank()) {
+                    Spacer(Modifier.height(3.dp))
                     Text(
-                        title,
-                        style = MaterialTheme.typography.bodyLarge,
-                        maxLines = 2,
+                        subtitle,
+                        fontSize = MiuixTheme.textStyles.footnote1.fontSize,
+                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                        maxLines = 4,
                         overflow = TextOverflow.Ellipsis
                     )
-                    if (subtitle.isNotBlank()) {
-                        Text(
-                            subtitle,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 4,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                }
-                Spacer(Modifier.width(8.dp))
-                Switch(checked = enabled, onCheckedChange = onToggle)
-                if (deletable && onDelete != null) {
-                    IconButton(onClick = onDelete, modifier = Modifier.size(40.dp)) {
-                        Icon(
-                            Icons.Default.Delete, "删除",
-                            tint = MaterialTheme.colorScheme.error.copy(alpha = 0.8f),
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
                 }
             }
-            if (extra != null) {
-                Spacer(Modifier.height(6.dp))
-                extra()
+            Spacer(Modifier.width(10.dp))
+            Switch(checked = enabled, onCheckedChange = onToggle)
+            if (deletable && onDelete != null) {
+                Spacer(Modifier.width(10.dp))
+                Text(
+                    "删除",
+                    fontSize = MiuixTheme.textStyles.footnote1.fontSize,
+                    color = MiuixTheme.colorScheme.error,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(8.dp))
+                        .clickable(onClick = onDelete)
+                        .padding(horizontal = 6.dp, vertical = 4.dp)
+                )
             }
+        }
+        if (extra != null) {
+            Spacer(Modifier.height(8.dp))
+            extra()
+        }
+    }
+}
+
+/** 小号胶囊按钮：用于卡片内的次要操作 */
+@Composable
+private fun MxSmallButton(text: String, onClick: () -> Unit) {
+    Card(
+        modifier = Modifier
+            .height(34.dp)
+            .clickable(onClick = onClick),
+        insideMargin = PaddingValues(0.dp),
+        colors = CardDefaults.defaultColors(
+            color = MiuixTheme.colorScheme.secondaryContainer
+        )
+    ) {
+        Box(
+            Modifier.fillMaxWidth().height(34.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text,
+                fontSize = MiuixTheme.textStyles.footnote1.fontSize,
+                color = MiuixTheme.colorScheme.onSurface
+            )
+        }
+    }
+}
+
+/** 单按钮提示弹窗 */
+@Composable
+private fun MxAlert(title: String, message: String, onDismiss: () -> Unit) {
+    OverlayDialog(
+        show = true,
+        title = title,
+        summary = message,
+        onDismissRequest = onDismiss
+    ) {
+        Box(Modifier.padding(horizontal = 24.dp, vertical = 8.dp)) {
+            MxDialogButton("好", filled = true, modifier = Modifier.fillMaxWidth()) { onDismiss() }
         }
     }
 }

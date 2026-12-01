@@ -51,6 +51,10 @@ fun MyApplicationTheme(
     MaterialTheme(
         colorScheme = if (darkTheme) DarkColorScheme else LightColorScheme,
         typography = Typography,
-        content = content
+        content = {
+            // 内层再包一层 Miuix 主题：两套设计系统的 CompositionLocal 互不干扰，
+            // 这样迁移中的界面可以混用 Material3 与 Miuix 组件而不串色。
+            ZhiweiMiuixTheme(darkTheme = darkTheme, content = content)
+        }
     )
 }

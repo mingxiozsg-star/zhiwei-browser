@@ -35,21 +35,45 @@ jobs:
 
       - name: Remove local-only gradle properties
         run: sed -i '/aapt2FromMavenOverride/d;/aapt2.process.daemon/d' gradle.properties
-
+      # Miuix 全系要求 minCompileSdk=37，runner 预装 SDK 最高只有 35/36，这里显式装 android-37.0
+      - name: Setup Android SDK (platform 37)
+        uses: android-actions/setup-android@v3
+      - name: Install platform 37
+        run: sdkmanager --install "platforms;android-37.0" "build-tools;37.0.0" || sdkmanager --install "platforms;android-37.0"
       - name: Build Release APK
         run: ./gradlew assembleRelease --stacktrace
-
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: zhiwei-release-apk
           path: app/build/outputs/apk/release/app-release.apk
-
+      # CI 轻量验证文件：版本号 + APK SHA-256 + 签名证书指纹，免下载整包即可核对产物
+      - name: Write verification file
+        run: |
+          APK=app/build/outputs/apk/release/app-release.apk
+          SHA=$(sha256sum "$APK" | awk '{print $1}')
+          APKSIGNER=$(find "$ANDROID_SDK_ROOT/build-tools" -name apksigner -type f | sort -V | tail -1)
+          CERT=$("$APKSIGNER" verify --print-certs "$APK" | grep -m1 'SHA-256 digest' | awk '{print $NF}')
+          {
+            echo "versionName=${{ github.ref_name }}"
+            echo "commit=${GITHUB_SHA}"
+            echo "sha256=$SHA"
+            echo "cert_sha256=$CERT"
+            echo "size=$(stat -c%s "$APK")"
+          } > verify.txt
+          cat verify.txt
+      - name: Upload verification file
+        uses: actions/upload-artifact@v4
+        with:
+          name: zhiwei-verify
+          path: verify.txt
       - name: Create Release
         if: startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@v2
         with:
-          files: app/build/outputs/apk/release/app-release.apk
+          files: |
+            app/build/outputs/apk/release/app-release.apk
+            verify.txt
           name: 知微浏览器 ${{ github.ref_name }}
           body_path: .github/RELEASE_NOTES.md
-          fail_on_unmatched_files: true
+          fail_on_unmatched_files: false

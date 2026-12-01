@@ -106,7 +106,7 @@ class PluginRuntime(
         /** 插件清单用的 matches 转成 Userscript 匹配器可吃的结构 */
         fun matchesPage(plugin: Plugin, url: String): Boolean {
             if (!plugin.enabled) return false
-            if (!url.startsWith("http://") && !url.startsWith("https://")) return false
+            // 走纯规则匹配：插件有自己的总开关（pluginsEnabled），不能被用户脚本开关连坐
             val probe = Userscript(
                 id = plugin.id,
                 name = plugin.name,
@@ -114,7 +114,7 @@ class PluginRuntime(
                 includes = emptyList(),
                 excludes = emptyList()
             )
-            return ScriptMatcher.appliesTo(probe.copy(enabled = true), url)
+            return ScriptMatcher.matchUrl(probe, url)
         }
 
         /** 注入当前页所有匹配插件 */

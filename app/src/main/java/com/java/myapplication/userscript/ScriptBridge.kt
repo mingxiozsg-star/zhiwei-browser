@@ -67,7 +67,22 @@ class ScriptBridge(
                     val phase = a.optString("runAt").ifBlank { Userscript.RUN_END }
                     val list = pendingScripts()[phase].orEmpty()
                     val wv = webView ?: return ok(false)
-                    onUi(Runnable { list.forEach { injectScript(wv, it) } })
+                    // @require 依赖先补齐（有依赖才走线程池，否则直接在主线程序列里注入）
+                    val needFetch = list.any { s -> s.requires.any { RequiresCache.cached(it) == null } }
+                    if (!needFetch) {
+                        onUi(Runnable { list.forEach { injectScript(wv, it) } })
+                    } else {
+                        pool.execute {
+                            list.forEach { s ->
+                                s.requires.forEach { u ->
+                                    if (RequiresCache.cached(u) == null && RequiresCache.fetch(u) == null) {
+                                        ScriptLog.add(s.id, "@require 下载失败：$u")
+                                    }
+                                }
+                            }
+                            onUi(Runnable { list.forEach { injectScript(wv, it) } })
+                        }
+                    }
                     ok(list.size)
                 }
                 "isInstalled" -> {
@@ -77,7 +92,12 @@ class ScriptBridge(
                 }
                 // ---- 存储 ----
                 "setValue" -> {
-                    ScriptStore.setValue(sid, a.optString("name"), a.opt("value"))
+                    val key = a.optString("name")
+                    val old = ScriptStore.getValue(sid, key, null)
+                    val nv = a.opt("value")
+                    ScriptStore.setValue(sid, key, nv)
+                    // 把变更回灌给页面里的 GM_addValueChangeListener（remote=false）
+                    notifyValueChange(sid, key, old, nv)
                     empty()
                 }
                 "getValue" -> ok(
@@ -216,6 +236,24 @@ class ScriptBridge(
         }
     }
 
+    /** 把 GM 值变更推回页面里的 __zw_vc[scriptId] 回调 */
+    private fun notifyValueChange(sid: String, key: String, oldV: Any?, newV: Any?) {
+        if (sid.isBlank()) return
+        val wv = webView ?: return
+        val js = "try{var f=window.__zw_vc&&window.__zw_vc[" + jsStr(sid) + "];f&&f(" +
+            jsStr(key) + "," + jsonLiteral(oldV) + "," + jsonLiteral(newV) + ",false);}catch(e){}"
+        onUi(Runnable { runCatching { wv.evaluateJavascript(js, null) } })
+    }
+
+    /** Kotlin 值 -> JS 字面量（Android 的 org.json 没有公开 valueToString） */
+    private fun jsonLiteral(v: Any?): String = when (v) {
+        null -> "null"
+        is String -> JSONObject.quote(v)
+        is Boolean, is Int, is Long, is Double, is Float -> v.toString()
+        is Number -> v.toString()
+        else -> runCatching { JSONObject.wrap(v)?.toString() ?: "null" }.getOrDefault("null")
+    }
+
     /** 组装最终注入代码：GM shim + 用户脚本 */
     private fun injectScript(wv: WebView, script: Userscript) {
         val grants = JSONArray().also { arr -> script.grants.forEach { arr.put(it) } }
@@ -235,7 +273,20 @@ class ScriptBridge(
 
         val wrapped = buildString {
             append(shim)
-            append("\n;(function(){\n")
+            append("\n")
+            // @require：先执行依赖（Tampermonkey 语义也是依赖先于主脚本）
+            script.requires.forEach { u ->
+                val dep = RequiresCache.cached(u)
+                if (dep.isNullOrBlank()) return@forEach
+                append(";(function(){\n")
+                append("try{\n")
+                append(dep)
+                append("\n}catch(e){try{console.error('[ZWRequire] ")
+                    .append(u.replace("'", ""))
+                    .append("', e);}catch(_){}}\n")
+                append("})();\n")
+            }
+            append(";(function(){\n")
             append("try{\n")
             append(script.code)
             append("\n}catch(e){try{console.error('[ZWUserscript] "+script.name.replace("'", "")+"', e);}catch(_){}}\n")

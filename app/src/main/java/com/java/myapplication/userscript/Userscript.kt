@@ -174,8 +174,9 @@ data class Userscript(
                 }
             }
 
-            // @grant none 时清空，语义是「不需要任何特权」
-            val finalGrants = if (grants.any { it.equals("none", true) }) emptyList() else grants.distinct()
+            // @grant none 的语义是「不要任何 GM API」，保留 none 传给运行时，让它按白名单逐项拒绝；
+            // 完全不写 @grant 的脚本则保持宽松（不限制），兼容大部分老脚本。
+            val finalGrants = grants.distinct()
 
             return Userscript(
                 id = id,

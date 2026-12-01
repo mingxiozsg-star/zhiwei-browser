@@ -229,6 +229,14 @@ fun BrowserScreen(
         MenuSheet(
             tab = tab,
             onDismiss = { menuOpen = false },
+            onRunCommand = { ownerId, cmd, isPlugin ->
+                menuOpen = false
+                val wv = tab?.webView
+                if (wv != null) {
+                    if (isPlugin) com.java.myapplication.plugin.PluginMenu.run(wv, ownerId, cmd)
+                    else tab.scriptEngine?.runMenu(wv, ownerId, cmd)
+                }
+            },
             onAction = { action ->
                 menuOpen = false
                 handleMenuAction(action, vm, tab, context,
@@ -252,6 +260,7 @@ private enum class MenuAction {
 private fun MenuSheet(
     tab: Tab?,
     onDismiss: () -> Unit,
+    onRunCommand: (ownerId: String, cmd: String, isPlugin: Boolean) -> Unit,
     onAction: (MenuAction) -> Unit
 ) {
     ModalBottomSheet(onDismissRequest = onDismiss) {
@@ -312,6 +321,27 @@ private fun MenuSheet(
             }
             Spacer(Modifier.height(10.dp))
         }
+
+        // ---------- 脚本 / 插件命令（当前页注册的才出现） ----------
+        val scriptCmds = com.java.myapplication.userscript.ScriptMenu.items.toList()
+        val pluginCmds = com.java.myapplication.plugin.PluginMenu.items.toList()
+        if (scriptCmds.isNotEmpty() || pluginCmds.isNotEmpty()) {
+            HorizontalDivider(Modifier.padding(horizontal = 24.dp, vertical = 6.dp))
+            Text(
+                "扩展命令",
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 24.dp, vertical = 4.dp)
+            )
+            Column(Modifier.fillMaxWidth().padding(horizontal = 8.dp)) {
+                scriptCmds.forEach { (sid, cmd) ->
+                    ExtCommandRow("脚本 · " + cmd) { onRunCommand(sid, cmd, false) }
+                }
+                pluginCmds.forEach { (pid, cmd) ->
+                    ExtCommandRow("插件 · " + cmd) { onRunCommand(pid, cmd, true) }
+                }
+            }
+        }
         Spacer(Modifier.height(28.dp))
     }
 }
@@ -335,6 +365,20 @@ private fun MenuCell(icon: androidx.compose.ui.graphics.vector.ImageVector, labe
         }
         Spacer(Modifier.height(5.dp))
         Text(label, style = MaterialTheme.typography.labelSmall, maxLines = 1)
+    }
+}
+
+@Composable
+private fun ExtCommandRow(label: String, onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth()
+            .clip(RoundedCornerShape(10.dp))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 11.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(label, style = MaterialTheme.typography.bodyMedium, maxLines = 1,
+            overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
     }
 }
 

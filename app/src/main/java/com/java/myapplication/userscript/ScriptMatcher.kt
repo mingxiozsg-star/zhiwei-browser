@@ -10,6 +10,14 @@ object ScriptMatcher {
     fun appliesTo(script: Userscript, url: String): Boolean {
         if (!script.enabled) return false
         if (!com.java.myapplication.Settings.userscriptsEnabled) return false
+        return matchUrl(script, url)
+    }
+
+    /**
+     * 纯规则匹配，不读任何总开关与启用状态。
+     * 给插件等其他扩展体系复用（它们有自己的总开关）。
+     */
+    fun matchUrl(script: Userscript, url: String): Boolean {
         if (!url.startsWith("http://") && !url.startsWith("https://") && !url.startsWith("file://")) return false
         if (script.excludes.any { wildcard(it, url) }) return false
         val inc = script.includes.any { wildcard(it, url) }

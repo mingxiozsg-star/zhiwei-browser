@@ -36,7 +36,7 @@ zxing-embedded = { group = "com.journeyapps", name = "zxing-android-embedded", v
 # Miuix KMP 组件库：Android 侧会自动解析到 -android 变体
 miuix-ui = { group = "top.yukonga.miuix.kmp", name = "miuix-ui", version.ref = "miuix" }
 miuix-preference = { group = "top.yukonga.miuix.kmp", name = "miuix-preference", version.ref = "miuix" }
-miuix-icons-symbol = { group = "top.yukonga.miuix.kmp", name = "miuix-icons-symbol", version.ref = "miuix" }
+# 注意：miuix-icons-symbol 从 0.9.5 才开始发布，0.9.4 无此构件，故不引入（图标继续用 material-icons-core）
 miuix-blur = { group = "top.yukonga.miuix.kmp", name = "miuix-blur", version.ref = "miuix" }
 miuix-squircle = { group = "top.yukonga.miuix.kmp", name = "miuix-squircle", version.ref = "miuix" }
 miuix-nav = { group = "top.yukonga.miuix.kmp", name = "miuix-nav", version.ref = "miuix" }

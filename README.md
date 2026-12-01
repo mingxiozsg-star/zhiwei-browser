@@ -76,8 +76,8 @@ Release build is just **1.5 MB** — no ad SDK, no analytics, no background serv
 
 ### 🧩 扩展能力 · Extensions
 
-- **用户脚本** —— 兼容 Tampermonkey 的 `.user.js`，支持 `==UserScript==` 元数据块、`@match`/`@include`/`@exclude`、`@run-at` 三档时机、`@resource` 资源
-- **Userscripts** — Tampermonkey-compatible `.user.js` with the `==UserScript==` block, `@match`/`@include`/`@exclude`, all three `@run-at` timings and `@resource` assets
+- **用户脚本** —— 兼容 Tampermonkey 的 `.user.js`，支持 `==UserScript==` 元数据块、`@match`/`@include`/`@exclude`、`@run-at` 三档时机、`@require` 依赖、`@resource` 资源
+- **Userscripts** — Tampermonkey-compatible `.user.js` with the `==UserScript==` block, `@match`/`@include`/`@exclude`, all three `@run-at` timings, `@require` dependencies and `@resource` assets
 - **GM API 全套** —— `GM_setValue`/`getValue`/`listValues`/`deleteValue` 与批量版、变更监听、`GM_addStyle`/`addElement`、`GM_setClipboard`、`GM_notification`、`GM_openInTab`、`GM_download`、`GM_getResourceText`/`URL`、`GM_registerMenuCommand`、`GM_xmlhttpRequest`（含 `onprogress` 与 `abort()`），同步与 `GM.*` Promise 版齐备
 - **Full GM API** — value storage (single & batch, plus change listeners), `addStyle`/`addElement`, clipboard, notifications, `openInTab`, `download`, `getResourceText`/`URL`, menu commands, and `GM_xmlhttpRequest` with progress events and `abort()`; both the classic sync and the `GM.*` promise forms
 - **一键安装** —— 设置页从文件导入，或直接点网页里的 `*.user.js` 链接；同名同命名空间视为升级并保留 GM 存储区
@@ -90,6 +90,8 @@ Release build is just **1.5 MB** — no ad SDK, no analytics, no background serv
 - **MCP client** — connects to external servers as an MCP (Model Context Protocol) client and exposes their tools to the AI as callable functions
 - **三个总开关** —— 用户脚本、插件、AI 调用 MCP 工具各自独立可控
 - **Three master switches** — userscripts, plugins and AI access to MCP tools are each independently controllable
+- **扩展命令菜单** —— 脚本 / 插件在页面上注册的命令会出现在浏览器菜单里，点一下直接执行
+- **Extension command menu** — commands registered by scripts or plugins show up in the browser menu and run on tap
 
 ## 📦 下载 · Download
 

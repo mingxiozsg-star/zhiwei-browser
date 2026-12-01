@@ -10,9 +10,11 @@ import android.widget.VideoView
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -21,20 +23,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.ExitToApp
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -44,6 +34,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
@@ -58,6 +49,12 @@ import androidx.compose.ui.viewinterop.AndroidView
 import com.java.myapplication.Downloader
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import top.yukonga.miuix.kmp.basic.Card
+import top.yukonga.miuix.kmp.basic.CardDefaults
+import top.yukonga.miuix.kmp.basic.Scaffold
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.basic.TopAppBar
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /** 内置查看目标：uri 为 content:// 或 file://，name 用于判定类型与展示 */
 data class FileTarget(val uri: String, val name: String, val mime: String? = null)
@@ -84,39 +81,44 @@ private fun kindOf(name: String, mime: String?): FKind {
 /**
  * 内置文件查看器：图片（可缩放拖动）、视频/音频（内置播放）、纯文本（等宽渲染）、HTML（WebView）、
  * APK（跳系统安装器），其余类型给出「用系统应用打开」的兜底。
+ *
+ * 图片/视频/音频走深色沉浸底（Color(0xFF0B0B0F)），其余走 Miuix 主题背景。
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun FileViewerScreen(target: FileTarget, onBack: () -> Unit) {
     BackHandler { onBack() }
     val context = LocalContext.current
     val kind = remember(target.uri) { kindOf(target.name, target.mime) }
     val dark = kind == FKind.IMAGE || kind == FKind.VIDEO || kind == FKind.AUDIO
+    val ink = if (dark) Color.White else MiuixTheme.colorScheme.onBackground
 
     Scaffold(
-        containerColor = if (dark) Color(0xFF0B0B0F) else MaterialTheme.colorScheme.background,
+        containerColor = if (dark) Color(0xFF0B0B0F) else MiuixTheme.colorScheme.background,
         topBar = {
             TopAppBar(
-                title = {
-                    Text(target.name, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                },
-                navigationIcon = {
-                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "返回") }
-                },
+                title = target.name,
+                subtitle = "",
+                navigationIcon = { GlyphBack(onBack, ink) },
                 actions = {
-                    TextButton(onClick = {
-                        if (kind == FKind.APK) {
-                            Downloader.installApkByUri(context, target.uri, target.name)
-                        } else {
-                            Downloader.openExternal(context, target.uri, null, target.name, target.mime)
-                        }
-                    }) { Text("其他应用") }
+                    Text(
+                        "其他应用",
+                        style = MiuixTheme.textStyles.body2,
+                        color = if (dark) Color.White else MiuixTheme.colorScheme.primary,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(10.dp))
+                            .clickable {
+                                if (kind == FKind.APK) {
+                                    Downloader.installApkByUri(context, target.uri, target.name)
+                                } else {
+                                    Downloader.openExternal(
+                                        context, target.uri, null, target.name, target.mime
+                                    )
+                                }
+                            }
+                            .padding(horizontal = 10.dp, vertical = 6.dp)
+                    )
                 },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = if (dark) Color(0xFF0B0B0F) else MaterialTheme.colorScheme.background,
-                    titleContentColor = if (dark) Color.White else MaterialTheme.colorScheme.onBackground,
-                    navigationIconContentColor = if (dark) Color.White else MaterialTheme.colorScheme.onBackground
-                )
+                color = if (dark) Color(0xFF0B0B0F) else MiuixTheme.colorScheme.surface
             )
         }
     ) { p ->
@@ -132,6 +134,19 @@ fun FileViewerScreen(target: FileTarget, onBack: () -> Unit) {
             }
         }
     }
+}
+
+/** 顶栏返回箭头：用字形而不是图标资源，避免再引一套图标依赖 */
+@Composable
+private fun GlyphBack(onBack: () -> Unit, tint: Color) {
+    Box(
+        Modifier
+            .size(40.dp)
+            .clip(RoundedCornerShape(12.dp))
+            .clickable(onClick = onBack)
+            .a11yLabel("返回"),
+        contentAlignment = Alignment.Center
+    ) { Text("‹", style = MiuixTheme.textStyles.title1, color = tint) }
 }
 
 /** 图片：超采样解码 + 双指缩放 / 拖动 */
@@ -150,7 +165,7 @@ private fun ImagePane(context: Context, target: FileTarget) {
     if (b == null) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             if (failed) Text("无法解码该图片", color = Color.White)
-            else CircularProgressIndicator(color = Color.White)
+            else androidx.compose.material3.CircularProgressIndicator(color = Color.White)
         }
     } else {
         Image(
@@ -188,7 +203,7 @@ private fun MediaPane(context: Context, target: FileTarget, audioOnly: Boolean) 
                     setOnPreparedListener { start() }
                 }
             },
-            modifier = if (audioOnly) Modifier.fillMaxSize() else Modifier.fillMaxSize()
+            modifier = Modifier.fillMaxSize()
         )
     }
 }
@@ -227,12 +242,20 @@ private fun TextPane(context: Context, target: FileTarget) {
     }
     val t = text
     if (t == null) {
-        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            androidx.compose.material3.CircularProgressIndicator(
+                color = MiuixTheme.colorScheme.primary
+            )
+        }
     } else {
         Column(
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(14.dp)
         ) {
-            Text(t, style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace)
+            Text(
+                t,
+                style = MiuixTheme.textStyles.footnote1,
+                fontFamily = FontFamily.Monospace
+            )
             Spacer(Modifier.height(24.dp))
         }
     }
@@ -240,21 +263,39 @@ private fun TextPane(context: Context, target: FileTarget) {
 
 /** 兜底提示页：给出唯一可行动作 */
 @Composable
-private fun InfoPane(context: Context, target: FileTarget, tip: String, action: String, install: Boolean) {
+private fun InfoPane(
+    context: Context,
+    target: FileTarget,
+    tip: String,
+    action: String,
+    install: Boolean,
+) {
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(target.name, style = MaterialTheme.typography.titleMedium)
+        Card(
+            modifier = Modifier.padding(28.dp),
+            cornerRadius = 18.dp,
+            insideMargin = PaddingValues(20.dp),
+            colors = CardDefaults.defaultColors(
+                color = MiuixTheme.colorScheme.surfaceContainer
+            )
+        ) {
+            Text(
+                target.name,
+                style = MiuixTheme.textStyles.title3,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
             Spacer(Modifier.height(8.dp))
-            Text(tip, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(
+                tip,
+                style = MiuixTheme.textStyles.body2,
+                color = MiuixTheme.colorScheme.onSurfaceVariantSummary
+            )
             Spacer(Modifier.height(18.dp))
             Row {
-                TextButton(onClick = {
+                MxDialogButton(action, filled = true) {
                     if (install) Downloader.installApkByUri(context, target.uri, target.name)
                     else Downloader.openExternal(context, target.uri, null, target.name, target.mime)
-                }) {
-                    Icon(Icons.AutoMirrored.Filled.ExitToApp, null, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text(action)
                 }
             }
         }

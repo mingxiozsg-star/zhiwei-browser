@@ -98,7 +98,7 @@ implementation(libs.androidx.material.icons)
     implementation(libs.miuix.preference)
     implementation(libs.miuix.blur)
     implementation(libs.miuix.squircle)
-    implementation(libs.miuix.icons.symbol)
+
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)

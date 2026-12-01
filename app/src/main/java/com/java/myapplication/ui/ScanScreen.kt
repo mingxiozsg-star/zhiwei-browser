@@ -8,6 +8,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -23,18 +24,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -45,6 +36,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
@@ -60,10 +52,19 @@ import com.journeyapps.barcodescanner.BarcodeResult
 import com.journeyapps.barcodescanner.BarcodeView
 import com.journeyapps.barcodescanner.DefaultDecoderFactory
 import kotlinx.coroutines.launch
+import top.yukonga.miuix.kmp.basic.Card
+import top.yukonga.miuix.kmp.basic.CardDefaults
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.overlay.OverlayDialog
+import top.yukonga.miuix.kmp.theme.MiuixTheme
+import androidx.compose.foundation.layout.PaddingValues
 
 /**
  * 扫一扫：相机取景识别二维码 / 条形码，也可以从相册选图识别。
  * 命中后交给 [onHit]（由上层决定打开还是弹结果），本页只负责「扫出来」。
+ *
+ * 视觉说明：相机页是全屏黑底自绘层，不是常规页面，所以这里不用 Miuix Scaffold，
+ * 只借用 Miuix 的文字层级与弹窗组件，保证配色/圆角与新版界面一致。
  */
 @Composable
 fun ScanScreen(
@@ -152,19 +153,30 @@ fun ScanScreen(
                 verticalArrangement = Arrangement.Center,
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Text("需要相机权限才能扫码", color = Color.White,
-                    style = MaterialTheme.typography.titleMedium)
+                Text(
+                    "需要相机权限才能扫码",
+                    color = Color.White,
+                    style = MiuixTheme.textStyles.title2
+                )
                 Spacer(Modifier.height(12.dp))
-                Text(hint, color = Color.White.copy(alpha = 0.7f),
-                    style = MaterialTheme.typography.bodySmall)
+                Text(
+                    hint,
+                    color = Color.White.copy(alpha = 0.7f),
+                    style = MiuixTheme.textStyles.footnote1
+                )
                 Spacer(Modifier.height(18.dp))
                 Row {
-                    Button(
-                        onClick = { permLauncher.launch(Manifest.permission.CAMERA) },
-                        modifier = Modifier.height(48.dp)
-                    ) { Text("授予相机权限") }
+                    PillButton(
+                        text = "授予相机权限",
+                        filled = true,
+                        onClick = { permLauncher.launch(Manifest.permission.CAMERA) }
+                    )
                     Spacer(Modifier.width(10.dp))
-                    TextButton(onClick = { pickImage.launch("image/*") }) { Text("从相册选图") }
+                    PillButton(
+                        text = "从相册选图",
+                        filled = false,
+                        onClick = { pickImage.launch("image/*") }
+                    )
                 }
             }
         }
@@ -188,20 +200,26 @@ fun ScanScreen(
                 .padding(horizontal = 8.dp, vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            IconButton(
-                onClick = onClose,
-                modifier = Modifier.size(48.dp).a11yLabel("关闭扫码")
-            ) { Icon(Icons.Filled.Close, "关闭", tint = Color.White) }
-            Text("扫一扫", color = Color.White, style = MaterialTheme.typography.titleMedium)
+            Box(
+                Modifier
+                    .size(40.dp)
+                    .clip(CircleShape)
+                    .clickable(onClick = onClose)
+                    .a11yLabel("关闭扫码"),
+                contentAlignment = Alignment.Center
+            ) { Text("✕", color = Color.White, style = MiuixTheme.textStyles.title2) }
+            Spacer(Modifier.width(6.dp))
+            Text("扫一扫", color = Color.White, style = MiuixTheme.textStyles.title2)
             Spacer(Modifier.weight(1f))
-            TextButton(
+            PillButton(
+                text = if (torch) "关闭手电" else "手电筒",
+                filled = false,
                 onClick = {
                     val on = !torch
                     torch = on
                     runCatching { barcodeView.value?.setTorch(on) }
-                },
-                modifier = Modifier.height(48.dp)
-            ) { Text(if (torch) "关闭手电" else "手电筒", color = Color.White) }
+                }
+            )
         }
 
         // ---------- 底部：提示 + 相册 + 最近扫过 ----------
@@ -215,64 +233,112 @@ fun ScanScreen(
         ) {
             if (decoding) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp,
-                        color = Color.White)
+                    androidx.compose.material3.CircularProgressIndicator(
+                        Modifier.size(18.dp),
+                        strokeWidth = 2.dp,
+                        color = Color.White
+                    )
                     Spacer(Modifier.width(10.dp))
-                    Text("正在识别相册图片…", color = Color.White,
-                        style = MaterialTheme.typography.bodySmall)
+                    Text(
+                        "正在识别相册图片…",
+                        color = Color.White,
+                        style = MiuixTheme.textStyles.footnote1
+                    )
                 }
                 Spacer(Modifier.height(8.dp))
             }
-            Text(hint, color = Color.White.copy(alpha = 0.85f),
-                style = MaterialTheme.typography.bodySmall)
+            Text(
+                hint,
+                color = Color.White.copy(alpha = 0.85f),
+                style = MiuixTheme.textStyles.footnote1
+            )
             Spacer(Modifier.height(10.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Surface(
-                    onClick = { pickImage.launch("image/*") },
-                    color = Color.White.copy(alpha = 0.18f),
-                    shape = RoundedCornerShape(24.dp),
-                    modifier = Modifier.height(48.dp)
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.padding(horizontal = 18.dp)
-                    ) { Text("🖼 从相册选图", color = Color.White) }
-                }
+                PillButton(
+                    text = "🖼 从相册选图",
+                    filled = false,
+                    onClick = { pickImage.launch("image/*") }
+                )
                 Spacer(Modifier.width(10.dp))
                 Text(
                     "支持二维码、EAN/UPC 等条形码",
                     color = Color.White.copy(alpha = 0.6f),
-                    style = MaterialTheme.typography.labelSmall
+                    style = MiuixTheme.textStyles.footnote2
                 )
             }
             val recent = Store.scans.take(5)
             if (recent.isNotEmpty()) {
                 Spacer(Modifier.height(12.dp))
-                Text("最近扫过", color = Color.White.copy(alpha = 0.6f),
-                    style = MaterialTheme.typography.labelSmall)
+                Text(
+                    "最近扫过",
+                    color = Color.White.copy(alpha = 0.6f),
+                    style = MiuixTheme.textStyles.footnote2
+                )
                 Spacer(Modifier.height(6.dp))
                 Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
                     recent.forEach { s ->
-                        Surface(
-                            onClick = {
-                                onHit(ScanHit(s.text, s.format, runCatching {
-                                    ScanKind.valueOf(s.kind)
-                                }.getOrDefault(ScanKind.TEXT)))
-                            },
-                            color = Color.White.copy(alpha = 0.14f),
-                            shape = RoundedCornerShape(14.dp),
-                            modifier = Modifier.padding(end = 8.dp)
+                        Card(
+                            modifier = Modifier
+                                .padding(end = 8.dp)
+                                .clickable {
+                                    onHit(
+                                        ScanHit(
+                                            s.text, s.format, runCatching {
+                                                ScanKind.valueOf(s.kind)
+                                            }.getOrDefault(ScanKind.TEXT)
+                                        )
+                                    )
+                                },
+                            cornerRadius = 14.dp,
+                            insideMargin = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                            colors = CardDefaults.defaultColors(
+                                color = Color.White.copy(alpha = 0.14f)
+                            )
                         ) {
-                            Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
-                                Text(s.text.take(18), color = Color.White,
-                                    style = MaterialTheme.typography.labelMedium, maxLines = 1)
-                                Text(s.format, color = Color.White.copy(alpha = 0.55f),
-                                    style = MaterialTheme.typography.labelSmall, maxLines = 1)
-                            }
+                            Text(
+                                s.text.take(18),
+                                color = Color.White,
+                                style = MiuixTheme.textStyles.footnote1,
+                                maxLines = 1
+                            )
+                            Text(
+                                s.format,
+                                color = Color.White.copy(alpha = 0.55f),
+                                style = MiuixTheme.textStyles.footnote2,
+                                maxLines = 1
+                            )
                         }
                     }
                 }
             }
+        }
+    }
+}
+
+/** 相机页上的胶囊按钮：黑底半透明，避免抢走取景画面注意力 */
+@Composable
+private fun PillButton(
+    text: String,
+    filled: Boolean,
+    onClick: () -> Unit,
+) {
+    Card(
+        modifier = Modifier
+            .height(44.dp)
+            .clickable(onClick = onClick),
+        cornerRadius = 22.dp,
+        insideMargin = PaddingValues(horizontal = 18.dp, vertical = 0.dp),
+        colors = CardDefaults.defaultColors(
+            color = if (filled) Color.White.copy(alpha = 0.92f)
+            else Color.White.copy(alpha = 0.18f)
+        )
+    ) {
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            Text(
+                text,
+                color = if (filled) Color.Black else Color.White,
+                style = MiuixTheme.textStyles.button
+            )
         }
     }
 }
@@ -286,46 +352,73 @@ fun ScanResultDialog(
     onDismiss: () -> Unit,
 ) {
     val context = LocalContext.current
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("扫到${Scan.label(hit.kind)}") },
-        text = {
-            Column {
-                Text(hit.text, style = MaterialTheme.typography.bodyMedium,
-                    maxLines = 8, modifier = Modifier.heightInSafe())
+    OverlayDialog(
+        show = true,
+        title = "扫到${Scan.label(hit.kind)}",
+        onDismissRequest = onDismiss
+    ) {
+        Column(Modifier.padding(horizontal = 24.dp, vertical = 4.dp)) {
+            Text(
+                hit.text,
+                style = MiuixTheme.textStyles.body2,
+                maxLines = 8,
+                modifier = Modifier.heightInSafe()
+            )
+            Spacer(Modifier.height(6.dp))
+            Text(
+                "格式：${hit.format}",
+                style = MiuixTheme.textStyles.footnote2,
+                color = MiuixTheme.colorScheme.onSurfaceVariantSummary
+            )
+            if (hit.kind == ScanKind.WIFI) {
                 Spacer(Modifier.height(6.dp))
-                Text("格式：${hit.format}", style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
-                if (hit.kind == ScanKind.WIFI) {
-                    Spacer(Modifier.height(6.dp))
-                    Text("Wi-Fi 配置信息，可复制后用系统扫码或手动连接。",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-                if (hit.kind == ScanKind.PRODUCT) {
-                    Spacer(Modifier.height(6.dp))
-                    Text("商品条码，可用「搜索」查同款信息。",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
+                Text(
+                    "Wi-Fi 配置信息，可复制后用系统扫码或手动连接。",
+                    style = MiuixTheme.textStyles.footnote2,
+                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary
+                )
             }
-        },
-        confirmButton = {
+            if (hit.kind == ScanKind.PRODUCT) {
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    "商品条码，可用「搜索」查同款信息。",
+                    style = MiuixTheme.textStyles.footnote2,
+                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary
+                )
+            }
+            Spacer(Modifier.height(18.dp))
             Row {
-                TextButton(onClick = {
+                MxDialogButton(
+                    "复制",
+                    filled = false,
+                    modifier = Modifier.weight(1f)
+                ) {
                     val cm = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE)
                         as android.content.ClipboardManager
                     cm.setPrimaryClip(android.content.ClipData.newPlainText("scan", hit.text))
-                    android.widget.Toast.makeText(context, "已复制", android.widget.Toast.LENGTH_SHORT).show()
-                }) { Text("复制") }
-                TextButton(onClick = onSearch) { Text("搜索") }
-                if (Scan.openable(hit.kind)) {
-                    Button(onClick = onOpen) { Text("打开") }
+                    android.widget.Toast
+                        .makeText(context, "已复制", android.widget.Toast.LENGTH_SHORT)
+                        .show()
+                }
+                Spacer(Modifier.width(10.dp))
+                MxDialogButton("搜索", filled = false, modifier = Modifier.weight(1f)) {
+                    onSearch()
                 }
             }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("关闭") } }
-    )
+            Spacer(Modifier.height(10.dp))
+            Row {
+                MxDialogButton("关闭", filled = false, modifier = Modifier.weight(1f)) {
+                    onDismiss()
+                }
+                if (Scan.openable(hit.kind)) {
+                    Spacer(Modifier.width(10.dp))
+                    MxDialogButton("打开", filled = true, modifier = Modifier.weight(1f)) {
+                        onOpen()
+                    }
+                }
+            }
+        }
+    }
 }
 
 /** 结果文本最多占半屏，超长内容不撑爆弹窗 */

@@ -10,6 +10,7 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -25,19 +26,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -65,9 +55,11 @@ import com.java.myapplication.DlStatus
 import com.java.myapplication.DlTask
 import com.java.myapplication.Downloader
 import com.java.myapplication.UpdateChecker
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
+import top.yukonga.miuix.kmp.basic.LinearProgressIndicator
+import top.yukonga.miuix.kmp.basic.Surface
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
  * 更新中心：品牌 LOGO 动态背景 + 检查更新 + 应用内下载进度。
@@ -241,11 +233,23 @@ fun UpdateCenterPage(progress: Float, vm: BrowserViewModel, onBack: (() -> Unit)
             }
         ) { AnimatedGradientBackdrop(Modifier.fillMaxSize()) }
         if (onBack != null) {
-            IconButton(
-                onClick = onBack,
-                modifier = Modifier.align(Alignment.TopStart).padding(6.dp)
-                    .graphicsLayer { alpha = ((p - 0.45f) / 0.55f).coerceIn(0f, 1f) }
-            ) { Icon(Icons.Filled.Close, "关闭", tint = Color.White) }
+            // 关闭键：字形替代 Material Icon
+            Box(
+                Modifier
+                    .align(Alignment.TopStart)
+                    .padding(6.dp)
+                    .size(48.dp)
+                    .clip(CircleShape)
+                    .clickable(onClick = onBack)
+                    .graphicsLayer { alpha = ((p - 0.45f) / 0.55f).coerceIn(0f, 1f) },
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    "✕",
+                    fontSize = MiuixTheme.textStyles.title3.fontSize,
+                    color = Color.White
+                )
+            }
         }
         Column(
             Modifier.fillMaxSize().padding(horizontal = 28.dp),
@@ -266,20 +270,21 @@ fun UpdateCenterPage(progress: Float, vm: BrowserViewModel, onBack: (() -> Unit)
                 Spacer(Modifier.height(22.dp))
                 Text(
                     "zhiwei browser",
-                    style = MaterialTheme.typography.displaySmall,
+                    fontSize = MiuixTheme.textStyles.title1.fontSize * 1.5f,
+                    fontWeight = FontWeight.SemiBold,
                     color = Color.White
                 )
                 Spacer(Modifier.height(8.dp))
                 Text(
                     "V$cur · ${com.java.myapplication.BuildConfig.BUILD_TIME}",
-                    style = MaterialTheme.typography.bodySmall,
+                    fontSize = MiuixTheme.textStyles.footnote1.fontSize,
                     color = Color.White.copy(alpha = 0.85f)
                 )
                 tag?.let {
                     Spacer(Modifier.height(6.dp))
                     Text(
                         "最新版本：v$it" + (channel?.let { c -> "（通道 $c）" } ?: ""),
-                        style = MaterialTheme.typography.bodySmall,
+                        fontSize = MiuixTheme.textStyles.footnote1.fontSize,
                         color = Color.White
                     )
                 }
@@ -289,7 +294,7 @@ fun UpdateCenterPage(progress: Float, vm: BrowserViewModel, onBack: (() -> Unit)
                 Spacer(Modifier.height(14.dp))
                 Text(
                     it,
-                    style = MaterialTheme.typography.bodyMedium,
+                    fontSize = MiuixTheme.textStyles.body1.fontSize,
                     color = Color.White,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.graphicsLayer { alpha = p * p }
@@ -299,7 +304,7 @@ fun UpdateCenterPage(progress: Float, vm: BrowserViewModel, onBack: (() -> Unit)
                 Spacer(Modifier.height(10.dp))
                 Text(
                     it,
-                    style = MaterialTheme.typography.bodySmall,
+                    fontSize = MiuixTheme.textStyles.footnote1.fontSize,
                     color = Color.White.copy(alpha = 0.86f),
                     textAlign = TextAlign.Center,
                     maxLines = 8,
@@ -315,65 +320,66 @@ fun UpdateCenterPage(progress: Float, vm: BrowserViewModel, onBack: (() -> Unit)
                 },
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-            task?.let {
-                UpdateProgress(task)
-                Spacer(Modifier.height(14.dp))
-            }
-            if (task == null && dispatched) {
-                Text(
-                    "已交给${if (external) "外部下载器" else "下载引擎"}下载，进度可在其应用中查看",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = Color.White.copy(alpha = 0.9f),
-                    textAlign = TextAlign.Center
-                )
-                Spacer(Modifier.height(12.dp))
-            }
-            val label = when {
-                checking -> "检查中…"
-                task == null -> if (apkUrl != null) "下载新版本${tag?.let { " v$it" } ?: ""}" else "检查更新"
-                task.status == DlStatus.DONE -> "安装更新"
-                task.status == DlStatus.PAUSED -> "继续下载"
-                task.status == DlStatus.FAILED -> "重试下载"
-                task.status == DlStatus.CANCELED -> "重新下载"
-                else -> "暂停下载"
-            }
-            Surface(
-                onClick = {
-                    when {
-                        task == null -> {
-                            val url = apkUrl
-                            if (url == null) {
-                                check()
-                            } else {
-                                val name = "zhiwei-browser-v${tag ?: cur}.apk"
-                                vm.startDownloadDirect(
-                                    context, url, name, "application/vnd.android.package-archive",
-                                    mirrors.ifEmpty { UpdateChecker.mirrorUrls(url) }
-                                )
-                                val t = Downloader.tasks.firstOrNull { task -> task.url == url }
-                                if (t != null) taskId = t.id else dispatched = true
-                            }
-                        }
-                        task.status == DlStatus.DONE -> Downloader.installApk(context, task)
-                        task.status == DlStatus.PAUSED -> Downloader.resume(context, task)
-                        task.status == DlStatus.FAILED || task.status == DlStatus.CANCELED ->
-                            Downloader.retry(context, task)
-                        else -> Downloader.pause(task)
-                    }
-                },
-                color = Color.White,
-                shape = RoundedCornerShape(28.dp),
-                modifier = Modifier.fillMaxWidth().height(54.dp)
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Text(
-                        label,
-                        style = MaterialTheme.typography.titleMedium,
-                        color = Color(0xFF4338CA)
-                    )
+                task?.let {
+                    UpdateProgress(task)
+                    Spacer(Modifier.height(14.dp))
                 }
-            }
-            Spacer(Modifier.height(34.dp))
+                if (task == null && dispatched) {
+                    Text(
+                        "已交给${if (external) "外部下载器" else "下载引擎"}下载，进度可在其应用中查看",
+                        fontSize = MiuixTheme.textStyles.footnote1.fontSize,
+                        color = Color.White.copy(alpha = 0.9f),
+                        textAlign = TextAlign.Center
+                    )
+                    Spacer(Modifier.height(12.dp))
+                }
+                val label = when {
+                    checking -> "检查中…"
+                    task == null -> if (apkUrl != null) "下载新版本${tag?.let { " v$it" } ?: ""}" else "检查更新"
+                    task.status == DlStatus.DONE -> "安装更新"
+                    task.status == DlStatus.PAUSED -> "继续下载"
+                    task.status == DlStatus.FAILED -> "重试下载"
+                    task.status == DlStatus.CANCELED -> "重新下载"
+                    else -> "暂停下载"
+                }
+                Surface(
+                    onClick = {
+                        when {
+                            task == null -> {
+                                val url = apkUrl
+                                if (url == null) {
+                                    check()
+                                } else {
+                                    val name = "zhiwei-browser-v${tag ?: cur}.apk"
+                                    vm.startDownloadDirect(
+                                        context, url, name, "application/vnd.android.package-archive",
+                                        mirrors.ifEmpty { UpdateChecker.mirrorUrls(url) }
+                                    )
+                                    val t = Downloader.tasks.firstOrNull { task -> task.url == url }
+                                    if (t != null) taskId = t.id else dispatched = true
+                                }
+                            }
+                            task.status == DlStatus.DONE -> Downloader.installApk(context, task)
+                            task.status == DlStatus.PAUSED -> Downloader.resume(context, task)
+                            task.status == DlStatus.FAILED || task.status == DlStatus.CANCELED ->
+                                Downloader.retry(context, task)
+                            else -> Downloader.pause(task)
+                        }
+                    },
+                    color = Color.White,
+                    shape = RoundedCornerShape(28.dp),
+                    modifier = Modifier.fillMaxWidth().height(54.dp)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Text(
+                            label,
+                            fontSize = MiuixTheme.textStyles.button.fontSize * 1.1f,
+                            fontWeight = FontWeight.Medium,
+                            color = Color(0xFF4338CA)
+                        )
+                    }
+                }
+                Spacer(Modifier.height(34.dp))
             }
         }
     }
@@ -390,23 +396,27 @@ private fun UpdateProgress(task: DlTask) {
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
         Text(
             task.displayName,
-            style = MaterialTheme.typography.bodySmall,
+            fontSize = MiuixTheme.textStyles.footnote1.fontSize,
             color = Color.White.copy(alpha = 0.9f),
             maxLines = 1
         )
         Spacer(Modifier.height(8.dp))
+        val barColors = top.yukonga.miuix.kmp.basic.ProgressIndicatorDefaults.progressIndicatorColors(
+            foregroundColor = Color.White,
+            backgroundColor = Color.White.copy(alpha = 0.25f)
+        )
         if (task.total > 0) {
             LinearProgressIndicator(
-                progress = { animated },
-                modifier = Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp)),
-                color = Color.White,
-                trackColor = Color.White.copy(alpha = 0.25f)
+                progress = animated,
+                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(4.dp)),
+                colors = barColors,
+                height = 8.dp
             )
         } else {
             LinearProgressIndicator(
-                modifier = Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp)),
-                color = Color.White,
-                trackColor = Color.White.copy(alpha = 0.25f)
+                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(4.dp)),
+                colors = barColors,
+                height = 8.dp
             )
         }
         Spacer(Modifier.height(8.dp))
@@ -423,7 +433,7 @@ private fun UpdateProgress(task: DlTask) {
         }
         Text(
             text,
-            style = MaterialTheme.typography.bodySmall,
+            fontSize = MiuixTheme.textStyles.footnote1.fontSize,
             color = Color.White.copy(alpha = 0.92f),
             textAlign = TextAlign.Center
         )
@@ -481,44 +491,44 @@ fun AboutUpdateHero(
         Spacer(Modifier.height(14.dp))
         Text(
             "zhiwei browser",
-            style = MaterialTheme.typography.titleLarge,
-            color = MaterialTheme.colorScheme.onBackground
+            fontSize = MiuixTheme.textStyles.title1.fontSize * 1.2f,
+            fontWeight = FontWeight.SemiBold,
+            color = MiuixTheme.colorScheme.onBackground
         )
         Spacer(Modifier.height(4.dp))
         Text(
             "V${com.java.myapplication.BuildConfig.VERSION_NAME}",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+            fontSize = MiuixTheme.textStyles.footnote1.fontSize,
+            color = MiuixTheme.colorScheme.onSurfaceVariantSummary
         )
         Spacer(Modifier.height(16.dp))
         Surface(
             onClick = onOpen,
-            color = MaterialTheme.colorScheme.primary,
+            color = MiuixTheme.colorScheme.primary,
             shape = RoundedCornerShape(26.dp),
-            shadowElevation = 2.dp,
             modifier = Modifier.width(180.dp).height(48.dp)
         ) {
             Box(contentAlignment = Alignment.Center) {
                 Text(
                     "检查更新",
-                    style = MaterialTheme.typography.titleSmall,
-                    color = MaterialTheme.colorScheme.onPrimary
+                    fontSize = MiuixTheme.textStyles.button.fontSize,
+                    fontWeight = FontWeight.Medium,
+                    color = MiuixTheme.colorScheme.onPrimary
                 )
             }
         }
         Spacer(Modifier.height(10.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(
-                Icons.Filled.KeyboardArrowDown,
-                null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(18.dp)
+            Text(
+                "⌄",
+                fontSize = MiuixTheme.textStyles.title3.fontSize,
+                color = MiuixTheme.colorScheme.primary
             )
             Spacer(Modifier.width(4.dp))
             Text(
                 "下拉进入更新中心",
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.primary
+                fontSize = MiuixTheme.textStyles.footnote2.fontSize,
+                color = MiuixTheme.colorScheme.primary
             )
         }
     }

@@ -49,7 +49,8 @@ object Translator {
             setRequestProperty("User-Agent", "Mozilla/5.0")
         }
         val raw = BufferedReader(InputStreamReader(conn.inputStream)).use { it.readText() }
-        val arr = JSONArray(raw).getJSONArray(0)
+        val arr = runCatching { JSONArray(raw).getJSONArray(0) }.getOrNull()
+            ?: return ""
         val sb = StringBuilder()
         for (i in 0 until arr.length()) {
             sb.append(arr.getJSONArray(i).optString(0))

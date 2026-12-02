@@ -284,7 +284,9 @@ private fun BarGlyph(
 
 private enum class MenuAction {
     HOME, NEW_TAB, BOOKMARK, BOOKMARKS, HISTORY, ADD_SHORTCUT,
-    FIND, TRANSLATE, DESKTOP, SHARE, COPY_LINK, AI, ASK_SELECTION, SCAN, SETTINGS, DOWNLOADS
+    FIND, TRANSLATE, DESKTOP, SHARE, COPY_LINK, AI, ASK_SELECTION, SCAN, SETTINGS, DOWNLOADS,
+    /** 网盘直链：清遮挡 + 挖直链，结果交给 AI 面板继续处理 */
+    NETDISK
 }
 
 /** 底部弹出菜单：时间日期头 + 图标宫格 + 扩展命令 */
@@ -360,6 +362,7 @@ private fun MenuSheet(
                         MenuAction.DESKTOP
                     ))
                     add(Triple("＋", "加到主页", MenuAction.ADD_SHORTCUT))
+                    add(Triple("⤓", "网盘直链", MenuAction.NETDISK))
                 }
                 if (!Settings.aiBlocked) add(Triple("✦", "AI 助手", MenuAction.AI))
             }
@@ -512,6 +515,21 @@ private fun handleMenuAction(
         }
         MenuAction.SETTINGS -> onOpenSettings()
         MenuAction.SCAN -> onScan()
+        // 网盘直链：把任务交给 AI 面板，由模型按 clear_popups → 点下载 → netdisk_resolve 的顺序执行。
+        // 这样用户点一次就能拿到直链，也能看到 AI 每一步在干什么。
+        MenuAction.NETDISK -> tab?.let { t ->
+            val name = com.java.myapplication.ai.NetdiskResolver.labelOf(t.url)
+            val head = if (name.isNotBlank()) "【$name】" else ""
+            onAskAi(
+                "$head我想直接从这一页下载文件，跳过要求开会员 / 充值的弹窗。\n" +
+                    "请按这个顺序做：\n" +
+                    "1) clear_popups 清掉遮挡的弹窗与遮罩\n" +
+                    "2) 如果需要点「下载 / 保存」才出现地址，用 web_links 找到按钮再 web_click\n" +
+                    "3) netdisk_resolve 挖出候选直链，挑最像真文件的那条\n" +
+                    "4) 用 download_file 直接开始下载\n" +
+                    "如果确实需要会员权限拿不到，直接告诉我限制在哪，不要编造地址。"
+            )
+        }
     }
 }
 

@@ -334,7 +334,7 @@ private fun ChatPane(vm: BrowserViewModel, onOpenSettings: () -> Unit, prefill: 
                         val isText = asText != null && bytes.size <= 2_000_000 &&
                             asText.count { it.code < 9 || (it.code in 14..31) } < asText.length / 100 + 4
                         if (isText) {
-                            Attachment(name, mime, asText!!.take(6000), null)
+                            Attachment(name, mime, asText.take(6000), null)
                         } else {
                             // 二进制/其他类型：保存到浏览器专属附件目录
                             val dir = java.io.File(context.getExternalFilesDir(null), "attachments").apply { mkdirs() }

@@ -152,7 +152,14 @@ class MainActivity : ComponentActivity() {
                 else -> isSystemInDarkTheme()
             }
             MyApplicationTheme(darkTheme = dark) {
-                Box(Modifier.fillMaxSize()) {
+                // Miuix 弹层内部用 NavigationBackHandler，它会 checkNotNull 这个 owner。
+                // activity ≥1.12 已经把它挂到 decorView 上（通过 ViewTree），这里再做一层显式兜底：
+                // 不管依赖怎么解析，弹层都不会因为拿不到 owner 而抛 IllegalStateException。
+                androidx.compose.runtime.CompositionLocalProvider(
+                    androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
+                        .provides(this@MainActivity)
+                ) {
+                    Box(Modifier.fillMaxSize()) {
                 AnimatedContent(
                     targetState = screen,
                     transitionSpec = {
@@ -284,6 +291,7 @@ class MainActivity : ComponentActivity() {
                 // 本项目根节点是裸 Box 而非 Miuix Scaffold，缺了这一层就会出现
                 // "menuOpen 明明变成 true，屏幕却什么都没弹出"的现象。
                 top.yukonga.miuix.kmp.utils.MiuixPopupUtils.MiuixPopupHost()
+                }
                 }
             }
         }

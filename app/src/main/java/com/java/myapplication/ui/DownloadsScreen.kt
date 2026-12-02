@@ -322,8 +322,9 @@ private fun RecordRow(
             .fillMaxWidth()
             .combinedClickable(
                 onClick = {
-                    if (d.name.endsWith(".apk", true) && !d.uri.isNullOrBlank()) {
-                        Downloader.installApkByUri(context, d.uri!!, d.name)
+                    val u = d.uri
+                    if (d.name.endsWith(".apk", true) && !u.isNullOrBlank()) {
+                        Downloader.installApkByUri(context, u, d.name)
                     } else {
                         openInternal(context, d.uri, d.path, d.name, d.mime, onOpenFile)
                     }

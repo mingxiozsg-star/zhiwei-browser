@@ -20,6 +20,10 @@ object AiTools {
     const val WEB_BACK = "web_back"
     const val DOWNLOAD = "download_file"
     const val TABS = "list_tabs"
+    /** 网盘 / 付费墙相关 */
+    const val NETDISK_RESOLVE = "netdisk_resolve"
+    const val PAGE_DIRECT_LINKS = "page_direct_links"
+    const val CLEAR_POPUPS = "clear_popups"
     /** 用户脚本 & 插件 & MCP 相关 */
     const val SCRIPT_RUN = "userscript_run"
 
@@ -125,6 +129,41 @@ object AiTools {
         .put(fn(TABS, "列出浏览器当前打开的所有标签页。", JSONObject(), emptyList()))
         .put(
             fn(
+                NETDISK_RESOLVE,
+                "在网盘页面上把「下载 / 保存到网盘」这类入口的真实直链挖出来，绕过 VIP 弹窗与付费墙。" +
+                    "它会扫描页内所有链接、data-* 属性、隐藏表单与 JS 变量里的候选地址，" +
+                    "并对候选做 HEAD 探测，挑出真正能下载的那一条。用户说「跳过网盘付费窗口 / 直接给我直链」时用它。" +
+                    "拿到直链后再调 download_file 下载。",
+                JSONObject()
+                    .put("keyword", prop("string", "可选：只想找包含该关键词的链接，如 下载 / 原画 / 蓝光"))
+                    .put("probe", prop("boolean", "是否对候选地址做 HEAD 探测筛掉死链，默认 true"))
+                    .put("limit", prop("integer", "最多返回几条候选，默认 15")),
+                emptyList()
+            )
+        )
+        .put(
+            fn(
+                PAGE_DIRECT_LINKS,
+                "列出当前页面上所有「看起来能直接下载文件」的地址（按扩展名 / 响应特征判断），不做探测，" +
+                    "返回得比 netdisk_resolve 更快。适合普通下载站找真实文件地址。",
+                JSONObject()
+                    .put("limit", prop("integer", "最多返回几条，默认 30"))
+                    .put("include_blob", prop("boolean", "是否包含 blob: 与 data: 地址，默认 false")),
+                emptyList()
+            )
+        )
+        .put(
+            fn(
+                CLEAR_POPUPS,
+                "清掉当前页面遮挡内容的弹窗、遮罩、付费引导、登录墙与悬浮广告（按常见类名与层级特征识别）。" +
+                    "用户抱怨「关不掉的充值窗口 / 遮罩层挡住内容」时先用它，再配合 netdisk_resolve 取直链。",
+                JSONObject()
+                    .put("aggressive", prop("boolean", "激进模式：连固定定位的浮层一起清，默认 false")),
+                emptyList()
+            )
+        )
+        .put(
+            fn(
                 SCRIPT_RUN, "运行当前网页上可用的用户脚本或插件命令（菜单里能看到的那些）。" +
                     "不确定有什么可跑时，先不带参数调一次，会列出当前页面可用的脚本与插件。",
                 JSONObject()
@@ -165,6 +204,9 @@ object AiTools {
         WEB_BACK -> "返回上一页"
         DOWNLOAD -> "下载 " + args.optString("name").ifBlank { args.optString("url") }.take(40)
         TABS -> "查看标签页"
+        NETDISK_RESOLVE -> "解析网盘直链"
+        PAGE_DIRECT_LINKS -> "列出直链"
+        CLEAR_POPUPS -> "清理弹窗遮罩"
         SCRIPT_RUN -> if (args.optString("name").isBlank()) "查看可用脚本" else "运行「" + args.optString("name").take(24) + "」"
         else -> if (name.startsWith("mcp__")) "调用 " + name.removePrefix("mcp__").replace("__", " / ") else name
     }

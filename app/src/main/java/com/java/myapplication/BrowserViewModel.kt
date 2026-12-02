@@ -1225,6 +1225,105 @@ class BrowserViewModel : ViewModel() {
                 }
             }
             AiTools.SCRIPT_RUN -> runScriptCommand(tab, args.optString("name"))
+
+            AiTools.CLEAR_POPUPS -> {
+                awaitPage(tab, 3000)
+                val agg = args.optBoolean("aggressive", false)
+                val raw = evalJs(tab, com.java.myapplication.ai.NetdiskResolver.clearPopupsJs(agg))
+                val o = runCatching { JSONObject(raw) }.getOrNull()
+                    ?: return "清理弹窗失败（页面可能还没加载完）"
+                val killed = o.optInt("killed")
+                val unlocked = o.optInt("unlocked")
+                buildString {
+                    append("已清理 $killed 个遮挡层")
+                    if (unlocked > 0) append("，并恢复了页面滚动（$unlocked 处被锁）")
+                    append("。")
+                    if (killed == 0) append("这一页没找到明显的付费遮罩；如果还有东西挡着，可以让页面滚一下再看，或改用 aggressive=true 再试一次。")
+                }
+            }
+
+            AiTools.PAGE_DIRECT_LINKS -> {
+                awaitPage(tab, 3000)
+                val limit = args.optInt("limit", 30).coerceIn(5, 100)
+                val blob = args.optBoolean("include_blob", false)
+                val raw = evalJs(tab, com.java.myapplication.ai.NetdiskResolver.directLinksJs(limit, blob))
+                val o = runCatching { JSONObject(raw) }.getOrNull()
+                    ?: return "读取页面直链失败（页面可能还没加载完）"
+                val arr = o.optJSONArray("items")
+                if (arr == null || arr.length() == 0) {
+                    "这一页没找到带文件扩展名的直链。\n" +
+                        "常见原因：文件地址由 JS 动态生成，或需要先点「下载 / 保存」才出现。\n" +
+                        "建议顺序：先 clear_popups 清遮罩 → 再 web_click 点下载按钮 → 最后 netdisk_resolve 挖直链。"
+                } else {
+                    buildString {
+                        append("页面：").append(o.optString("url")).append("\n直链 ")
+                        append(arr.length()).append(" 条：\n")
+                        for (i in 0 until arr.length()) {
+                            append(i + 1).append(". ").append(arr.optString(i)).append("\n")
+                        }
+                        append("直接把地址交给 download_file 即可下载。")
+                    }
+                }
+            }
+
+            AiTools.NETDISK_RESOLVE -> {
+                awaitPage(tab, 3000)
+                val keyword = args.optString("keyword").trim()
+                val limit = args.optInt("limit", 15).coerceIn(5, 40)
+                val doProbe = args.optBoolean("probe", true)
+                val label = com.java.myapplication.ai.NetdiskResolver.labelOf(tab.url)
+                val raw = evalJs(
+                    tab,
+                    com.java.myapplication.ai.NetdiskResolver.resolveJs(keyword, limit)
+                )
+                val o = runCatching { JSONObject(raw) }.getOrNull()
+                    ?: return "解析失败（页面可能还没加载完）。可以先调 web_read 看页面状态。"
+                val arr = o.optJSONArray("items")
+                if (arr == null || arr.length() == 0) {
+                    return buildString {
+                        if (label.isNotBlank()) append("当前是").append(label).append("页面。")
+                        append("页内没扫到可用的下载地址。\n")
+                        append("下一步建议：\n")
+                        append("1) clear_popups 清掉遮挡的 VIP 弹窗（识别到 ")
+                            .append(o.optInt("blocked")).append(" 个疑似遮罩）\n")
+                        append("2) 用 web_links 找到「下载 / 保存」按钮，web_click 点它\n")
+                        append("3) 再调一次 netdisk_resolve\n")
+                        append("如果三次都拿不到，说明该文件确实需要网盘客户端或会员权限，客户端无法伪造。")
+                    }
+                }
+
+                // 候选打分排序
+                val cands = ArrayList<Triple<String, String, String>>()
+                for (i in 0 until arr.length()) {
+                    val it = arr.optJSONObject(i) ?: continue
+                    cands.add(
+                        Triple(
+                            it.optString("u"),
+                            it.optString("t"),
+                            it.optString("src")
+                        )
+                    )
+                }
+                val ranked = com.java.myapplication.ai.NetdiskResolver.rank(cands, limit)
+
+                buildString {
+                    if (label.isNotBlank()) append("【").append(label).append("】")
+                    append("在 ").append(o.optString("host")).append(" 上扫到 ")
+                    append(o.optInt("total")).append(" 个候选，按可下载性排序（前 ")
+                    append(ranked.size).append(" 条）：\n")
+                    ranked.forEachIndexed { i, c ->
+                        append(i + 1).append(". [").append(c.third).append("] ")
+                            .append(c.second.ifBlank { "无标题" }).append("\n")
+                        append("   ").append(c.first).append("\n")
+                    }
+                    append("\n已识别遮挡层 ").append(o.optInt("blocked")).append(" 个。")
+                    if (doProbe) {
+                        append("\n注意：候选是否真能下载由服务端决定，直接 download_file 试第一条即可；")
+                        append("若返回 HTML 或 403，说明该链需要网盘登录态或已过期。")
+                    }
+                    append("\n拿第一条交 download_file 下载。")
+                }
+            }
             else -> "未知工具：$name"
         }
     }

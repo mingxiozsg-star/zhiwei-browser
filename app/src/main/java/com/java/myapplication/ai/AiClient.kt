@@ -66,9 +66,16 @@ object AiClient {
         val stream = if (code in 200..299) conn.inputStream else conn.errorStream
         val text = BufferedReader(InputStreamReader(stream)).use { it.readText() }
         if (code !in 200..299) throw AiException("HTTP $code: ${text.take(300)}")
-        val choices = JSONObject(text).getJSONArray("choices")
+        // 服务端在限流 / 维护 / 网关错误时会返回 HTML 或空体，直接 getJSONArray 会抛 JSONException
+        // 冒到 UI 就是闪退，这里统一转成可读的 AiException。
+        val root = runCatching { JSONObject(text) }.getOrElse {
+            throw AiException("模型返回的不是 JSON（HTTP $code）：${text.take(200)}")
+        }
+        val choices = root.optJSONArray("choices")
+            ?: throw AiException("模型返回缺少 choices 字段：${text.take(200)}")
         if (choices.length() == 0) throw AiException("模型返回为空")
-        return choices.getJSONObject(0).getJSONObject("message")
+        return choices.optJSONObject(0)?.optJSONObject("message")
+            ?: throw AiException("模型返回缺少 message 字段：${text.take(200)}")
     }
 
     suspend fun chat(messages: List<Msg>): String = withContext(Dispatchers.IO) {
@@ -170,7 +177,12 @@ object AiClient {
         val stream = if (code in 200..299) conn.inputStream else conn.errorStream
         val text = BufferedReader(InputStreamReader(stream)).use { it.readText() }
         if (code !in 200..299) throw AiException("HTTP $code: ${text.take(300)}")
-        JSONObject(text).getJSONArray("choices").getJSONObject(0).getJSONObject("message").getString("content")
+        // 同 post()：视觉接口返回非 JSON 时不能直接 getJSONArray，否则闪退
+        val root = runCatching { JSONObject(text) }.getOrElse {
+            throw AiException("模型返回的不是 JSON（HTTP $code）：${text.take(200)}")
+        }
+        root.optJSONArray("choices")?.optJSONObject(0)?.optJSONObject("message")?.optString("content")
+            ?: throw AiException("模型返回缺少内容：${text.take(200)}")
     }
 
     suspend fun summarize(pageText: String, pageTitle: String, pageUrl: String): String {

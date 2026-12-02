@@ -6,7 +6,13 @@ junit = "4.13.2"
 junitVersion = "1.1.5"
 espressoCore = "3.5.1"
 lifecycleRuntimeKtx = "2.6.1"
-activityCompose = "1.8.0"
+# activity-compose 必须 ≥1.12.x：Miuix 弹层内部走 NavigationBackHandler，
+# 它 checkNotNull(LocalNavigationEventDispatcherOwner.current)，
+# 而 Activity 只有在 ComponentActivity.initializeViewTreeOwners() 里
+# setViewTreeNavigationEventDispatcherOwner(this) 之后才有这个 owner。
+# 1.8.0 没有这段逻辑 → 弹层一渲染就抛 IllegalStateException（表现为「点菜单直接闪退」）。
+# 1.12.4 要求 minCompileSdk=36，本项目 compileSdk=37 满足。
+activityCompose = "1.12.4"
 composeBom = "2026.09.00"
 webkit = "1.12.1"
 zxing = "4.3.0"
@@ -40,6 +46,10 @@ miuix-preference = { group = "top.yukonga.miuix.kmp", name = "miuix-preference",
 # 注意：miuix-blur / miuix-squircle 未被代码使用，且 blur 的 AndroidManifest 声明 minSdk 33，
 #       引入会将本项目 minSdk 从 24 强抬到 33，故不引入。
 miuix-nav = { group = "top.yukonga.miuix.kmp", name = "miuix-nav", version.ref = "miuix" }
+# navigationevent：MainActivity 里显式 provide 了 LocalNavigationEventDispatcherOwner（兜底 Miuix 弹层的
+# NavigationBackHandler 所需），因此需要直接可见这个 API，而不是依赖传递。
+# 1.0.2 是 activity-compose 1.12.4 的传递版本，Miuix 0.9.4 要求 1.1.2，取高者即 1.1.2。
+navigationevent-compose = { group = "androidx.navigationevent", name = "navigationevent-compose", version = "1.1.2" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }

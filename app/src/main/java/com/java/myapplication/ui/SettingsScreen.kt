@@ -55,6 +55,7 @@ import com.java.myapplication.Downloader
 import com.java.myapplication.Settings
 import com.java.myapplication.Store
 import com.java.myapplication.ui.miuix.MxCard
+import com.java.myapplication.ui.miuix.MxDivider
 import com.java.myapplication.ui.miuix.MxGroup
 import com.java.myapplication.ui.miuix.MxItem
 import com.java.myapplication.ui.miuix.MxNote
@@ -68,6 +69,23 @@ import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.basic.TopAppBar
 import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.extended.ChevronForward
+import top.yukonga.miuix.kmp.icon.extended.Community
+import top.yukonga.miuix.kmp.icon.extended.Download
+import top.yukonga.miuix.kmp.icon.extended.Home
+import top.yukonga.miuix.kmp.icon.extended.Info
+import top.yukonga.miuix.kmp.icon.extended.Layers
+import top.yukonga.miuix.kmp.icon.extended.Link
+import top.yukonga.miuix.kmp.icon.extended.Lock
+import top.yukonga.miuix.kmp.icon.extended.MindMap
+import top.yukonga.miuix.kmp.icon.extended.Notes
+import top.yukonga.miuix.kmp.icon.extended.Ok
+import top.yukonga.miuix.kmp.icon.extended.Search
+import top.yukonga.miuix.kmp.icon.extended.Settings as SettingsGlyph
+import top.yukonga.miuix.kmp.icon.extended.Show
+import top.yukonga.miuix.kmp.icon.extended.Theme
+import top.yukonga.miuix.kmp.icon.extended.Translate
+import top.yukonga.miuix.kmp.icon.extended.Tune
 import top.yukonga.miuix.kmp.overlay.OverlayDialog
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -233,8 +251,11 @@ private fun SettingsRoot(onOpen: (String) -> Unit) {
         MxSection("基本")
         MxGroup {
             EntryItem(MiuixIcons.Regular.Home, "启动与标签页", "启动行为 / 恢复会话 / 默认浏览器") { onOpen("startup") }
+            MxDivider()
             EntryItem(MiuixIcons.Regular.Theme, "外观", "主题 / 搜索框 / 主页背景") { onOpen("appearance") }
+            MxDivider()
             EntryItem(MiuixIcons.Regular.Search, "搜索引擎", "默认引擎 / 搜索建议") { onOpen("search") }
+            MxDivider()
             EntryItem(MiuixIcons.Regular.Download, "下载", "保存位置 / 续传 / 完成动作") { onOpen("downloads") }
         }
         MxSection("安全")
@@ -244,20 +265,27 @@ private fun SettingsRoot(onOpen: (String) -> Unit) {
         MxSection("智能")
         MxGroup {
             EntryItem(MiuixIcons.Regular.MindMap, "AI 功能控制", "总开关 / 提供商 / 子功能") { onOpen("ai") }
+            MxDivider()
             EntryItem(MiuixIcons.Regular.Translate, "语言与输入", "翻译 / 目标语言") { onOpen("language") }
+            MxDivider()
             EntryItem(MiuixIcons.Regular.Show, "无障碍", "文字缩放 / 强制深色") { onOpen("accessibility") }
         }
         MxSection("扩展")
         MxGroup {
             EntryItem(MiuixIcons.Regular.Notes, "用户脚本", "Tampermonkey 兼容 / GM_* API") { onOpen("userscripts") }
+            MxDivider()
             EntryItem(MiuixIcons.Regular.Layers, "插件", "清单化能力单元 / 专属设置") { onOpen("plugins") }
+            MxDivider()
             EntryItem(MiuixIcons.Regular.Link, "MCP 服务端", "外部工具接入内置 AI") { onOpen("mcp") }
         }
         MxSection("高级")
         MxGroup {
-            EntryItem(MiuixIcons.Regular.Settings, "系统与性能", "JavaScript / 桌面模式 / 缓存") { onOpen("system") }
+            EntryItem(MiuixIcons.Regular.SettingsGlyph, "系统与性能", "JavaScript / 桌面模式 / 缓存") { onOpen("system") }
+            MxDivider()
             EntryItem(MiuixIcons.Regular.Community, "开源特有项", "广告拦截 / 同步 / 许可证") { onOpen("opensource") }
+            MxDivider()
             EntryItem(MiuixIcons.Regular.Tune, "开发者功能", "实验性功能（含风险标注）") { onOpen("developer") }
+            MxDivider()
             EntryItem(MiuixIcons.Regular.Info, "重置与关于", "版本 / 更新 / 重置") { onOpen("about") }
         }
     }
@@ -567,6 +595,7 @@ private fun PrivacyPage(vm: BrowserViewModel) {
     MxSection("数据收集（默认关闭）")
     MxGroup {
         MxSwitch("遥测和数据收集", checked = Settings.telemetry) { Settings.telemetry = it }
+        MxDivider()
         MxSwitch("崩溃报告自动发送", checked = Settings.crashReports) { Settings.crashReports = it }
     }
 
@@ -592,9 +621,13 @@ private fun SystemPage() {
     MxSection("网页引擎")
     MxGroup {
         MxSwitch("启用 JavaScript", checked = Settings.jsEnabled) { Settings.jsEnabled = it }
+        MxDivider()
         MxSwitch("DOM 存储", checked = Settings.domStorage) { Settings.domStorage = it }
+        MxDivider()
         MxSwitch("加载图片", checked = Settings.loadImages) { Settings.loadImages = it }
+        MxDivider()
         MxSwitch("桌面模式（电脑版 UA）", checked = Settings.desktopMode) { Settings.desktopMode = it }
+        MxDivider()
         MxSwitch("下拉刷新", checked = Settings.pullRefresh) { Settings.pullRefresh = it }
     }
 }
@@ -605,6 +638,7 @@ private fun OpenSourcePage() {
     MxSection("内置拦截")
     MxGroup {
         MxSwitch("广告拦截", checked = Settings.adBlock) { Settings.adBlock = it }
+        MxDivider()
         MxSwitch("拦截弹窗", checked = Settings.blockPopups) { Settings.blockPopups = it }
     }
     MxNote("提示：若你通过其他方式（如私人 DNS）已做拦截，可关闭内置拦截避免重复过滤。")

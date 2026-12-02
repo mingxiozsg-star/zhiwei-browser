@@ -2,9 +2,11 @@ package com.java.myapplication.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -13,28 +15,17 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Tab
-import androidx.compose.material3.TabRow
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -46,12 +37,23 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.java.myapplication.BrowserViewModel
 import com.java.myapplication.Settings
 import com.java.myapplication.ai.AiClient
 import com.java.myapplication.ai.Translator
 import kotlinx.coroutines.launch
+import top.yukonga.miuix.kmp.basic.Button
+import top.yukonga.miuix.kmp.basic.Card
+import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
+import top.yukonga.miuix.kmp.basic.Surface
+import top.yukonga.miuix.kmp.basic.Switch
+import top.yukonga.miuix.kmp.basic.TabRow
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.basic.TextButton
+import top.yukonga.miuix.kmp.basic.TextField
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 private var chatMsgSeq = 0L
 private fun nextChatId(): Long = ++chatMsgSeq
@@ -87,8 +89,7 @@ fun AiSheet(
                 .imePadding()
                 .heightIn(max = 560.dp),
             shape = RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp),
-            color = MaterialTheme.colorScheme.surface,
-            tonalElevation = 3.dp
+            color = MiuixTheme.colorScheme.surface
         ) {
             Column(
                 Modifier
@@ -101,14 +102,14 @@ fun AiSheet(
                             .width(36.dp)
                             .height(4.dp)
                             .clip(RoundedCornerShape(2.dp))
-                            .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.3f))
+                            .background(MiuixTheme.colorScheme.onSurfaceVariantSummary.copy(alpha = 0.3f))
                     )
                 }
-                TabRow(selectedTabIndex = selectedTab) {
-                    tabTitles.forEachIndexed { i, t ->
-                        Tab(selected = selectedTab == i, onClick = { selectedTab = i }, text = { Text(t) })
-                    }
-                }
+                TabRow(
+                    tabs = tabTitles,
+                    selectedTabIndex = selectedTab,
+                    onTabSelected = { selectedTab = it }
+                )
                 Spacer(Modifier.height(12.dp))
                 when (selectedTab) {
                     0 -> SummaryPane(vm, onOpenSettings)
@@ -128,11 +129,16 @@ private fun SummaryPane(vm: BrowserViewModel, onOpenSettings: () -> Unit) {
     val scope = rememberCoroutineScope()
 
     Column {
-        Text("总结当前网页", style = MaterialTheme.typography.titleSmall)
+        Text(
+            "总结当前网页",
+            fontSize = MiuixTheme.textStyles.subtitle.fontSize,
+            fontWeight = FontWeight.Medium,
+            color = MiuixTheme.colorScheme.onSurface
+        )
         Spacer(Modifier.height(8.dp))
         if (Settings.aiKey.isBlank()) {
-            Text("未配置 AI Key", color = MaterialTheme.colorScheme.error)
-            TextButton(onClick = onOpenSettings) { Text("前往设置") }
+            Text("未配置 AI Key", color = MiuixTheme.colorScheme.error)
+            TextButton(text = "前往设置", onClick = onOpenSettings)
         } else {
             Button(
                 onClick = {
@@ -149,7 +155,12 @@ private fun SummaryPane(vm: BrowserViewModel, onOpenSettings: () -> Unit) {
                     }
                 },
                 enabled = !loading
-            ) { Text(if (loading) "总结中…" else "开始总结") }
+            ) {
+                Text(
+                    if (loading) "总结中…" else "开始总结",
+                    fontSize = MiuixTheme.textStyles.button.fontSize
+                )
+            }
         }
         if (loading) {
             Spacer(Modifier.height(8.dp))
@@ -158,7 +169,12 @@ private fun SummaryPane(vm: BrowserViewModel, onOpenSettings: () -> Unit) {
         if (result.isNotEmpty()) {
             Spacer(Modifier.height(12.dp))
             Column(Modifier.heightIn(max = 380.dp).verticalScroll(rememberScrollState())) {
-                Text(result, modifier = Modifier.a11yLive(), style = MaterialTheme.typography.bodyMedium)
+                Text(
+                    result,
+                    modifier = Modifier.a11yLive(),
+                    fontSize = MiuixTheme.textStyles.body1.fontSize,
+                    color = MiuixTheme.colorScheme.onSurface
+                )
             }
         }
     }
@@ -172,7 +188,12 @@ private fun TranslatePane(vm: BrowserViewModel) {
     val scope = rememberCoroutineScope()
 
     Column {
-        Text("文本翻译 → ${Settings.translateTarget}", style = MaterialTheme.typography.titleSmall)
+        Text(
+            "文本翻译 → ${Settings.translateTarget}",
+            fontSize = MiuixTheme.textStyles.subtitle.fontSize,
+            fontWeight = FontWeight.Medium,
+            color = MiuixTheme.colorScheme.onSurface
+        )
         Spacer(Modifier.height(8.dp))
 
         // ---------- 整页翻译 ----------
@@ -183,14 +204,23 @@ private fun TranslatePane(vm: BrowserViewModel) {
                     if (tab.url.startsWith("http")) tab.webView?.loadUrl(Settings.pageTranslateUrl(tab.url))
                 },
                 enabled = vm.current?.url?.startsWith("http") == true
-            ) { Text("整页翻译当前网页") }
+            ) {
+                Text("整页翻译当前网页", fontSize = MiuixTheme.textStyles.button.fontSize)
+            }
             Spacer(Modifier.width(10.dp))
             Column(Modifier.weight(1f)) {
-                Text("自动翻译", style = MaterialTheme.typography.bodyMedium)
-                Text("开启后每个英文网页自动翻译，翻页持续生效", style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(
+                    "自动翻译",
+                    fontSize = MiuixTheme.textStyles.body2.fontSize,
+                    color = MiuixTheme.colorScheme.onSurface
+                )
+                Text(
+                    "开启后每个英文网页自动翻译，翻页持续生效",
+                    fontSize = MiuixTheme.textStyles.footnote2.fontSize,
+                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary
+                )
             }
-            androidx.compose.material3.Switch(
+            Switch(
                 checked = Settings.autoTranslate,
                 onCheckedChange = {
                     Settings.autoTranslate = it
@@ -205,11 +235,13 @@ private fun TranslatePane(vm: BrowserViewModel) {
         }
         Spacer(Modifier.height(14.dp))
 
-        OutlinedTextField(
+        TextField(
             value = input,
             onValueChange = { input = it },
             modifier = Modifier.fillMaxWidth().height(110.dp),
-            placeholder = { Text("输入或粘贴要翻译的文本") }
+            label = "输入或粘贴要翻译的文本",
+            useLabelAsPlaceholder = true,
+            maxLines = 4
         )
         Spacer(Modifier.height(8.dp))
         Row {
@@ -222,23 +254,32 @@ private fun TranslatePane(vm: BrowserViewModel) {
                     }
                 },
                 enabled = !loading && input.isNotBlank()
-            ) { Text(if (loading) "翻译中…" else "翻译") }
+            ) { Text(if (loading) "翻译中…" else "翻译", fontSize = MiuixTheme.textStyles.button.fontSize) }
             Spacer(Modifier.width(8.dp))
-            TextButton(onClick = {
-                val tab = vm.current ?: return@TextButton
-                loading = true; result = ""
-                vm.extractPageText(tab) { text ->
-                    scope.launch {
-                        result = try { Translator.translate(text.take(6000)) } catch (e: Exception) { "出错：${e.message}" }
-                        loading = false
+            TextButton(
+                text = "提取本页正文翻译",
+                onClick = {
+                    val tab = vm.current ?: return@TextButton
+                    loading = true; result = ""
+                    vm.extractPageText(tab) { text ->
+                        scope.launch {
+                            result = try { Translator.translate(text.take(6000)) } catch (e: Exception) { "出错：${e.message}" }
+                            loading = false
+                        }
                     }
-                }
-            }, enabled = !loading) { Text("提取本页正文翻译") }
+                },
+                enabled = !loading
+            )
         }
         if (result.isNotEmpty()) {
             Spacer(Modifier.height(12.dp))
             Column(Modifier.heightIn(max = 300.dp).verticalScroll(rememberScrollState())) {
-                Text(result, modifier = Modifier.a11yLive(), style = MaterialTheme.typography.bodyMedium)
+                Text(
+                    result,
+                    modifier = Modifier.a11yLive(),
+                    fontSize = MiuixTheme.textStyles.body1.fontSize,
+                    color = MiuixTheme.colorScheme.onSurface
+                )
             }
         }
     }
@@ -309,23 +350,28 @@ private fun ChatPane(vm: BrowserViewModel, onOpenSettings: () -> Unit, prefill: 
 
     Column {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("AI 对话", style = MaterialTheme.typography.titleSmall)
+            Text(
+                "AI 对话",
+                fontSize = MiuixTheme.textStyles.subtitle.fontSize,
+                fontWeight = FontWeight.Medium,
+                color = MiuixTheme.colorScheme.onSurface
+            )
             Spacer(Modifier.width(8.dp))
             Text(
                 "模型：${Settings.aiModel.ifBlank { "未配置" }}",
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                fontSize = MiuixTheme.textStyles.footnote2.fontSize,
+                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                 maxLines = 1
             )
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
-            TextButton(onClick = { usePage = !usePage }) {
-                Text(if (usePage) "✓ 携带当前页面上下文" else "不携带页面上下文",
-                    style = MaterialTheme.typography.labelSmall)
+            // 高频切换项改用可点胶囊，避免 TextButton 的固定高度把行拉高
+            ChatToggle(text = if (usePage) "✓ 携带当前页面上下文" else "不携带页面上下文") {
+                usePage = !usePage
             }
-            TextButton(onClick = { Settings.aiWebTools = !Settings.aiWebTools }) {
-                Text(if (Settings.aiWebTools) "✓ 可操作网页" else "仅聊天",
-                    style = MaterialTheme.typography.labelSmall)
+            Spacer(Modifier.width(6.dp))
+            ChatToggle(text = if (Settings.aiWebTools) "✓ 可操作网页" else "仅聊天") {
+                Settings.aiWebTools = !Settings.aiWebTools
             }
         }
         // 常用问法：一键填入，「这是什么 / 这篇讲什么」不用手打
@@ -336,14 +382,13 @@ private fun ChatPane(vm: BrowserViewModel, onOpenSettings: () -> Unit, prefill: 
                 "总结一下要点",
                 "把这段翻译成中文"
             ).forEach { q ->
-                TextButton(onClick = { input = q }) {
-                    Text(q, style = MaterialTheme.typography.labelSmall)
-                }
+                ChatToggle(text = q) { input = q }
+                Spacer(Modifier.width(6.dp))
             }
         }
         if (Settings.aiKey.isBlank()) {
-            Text("未配置 AI Key", color = MaterialTheme.colorScheme.error)
-            TextButton(onClick = onOpenSettings) { Text("前往设置") }
+            Text("未配置 AI Key", color = MiuixTheme.colorScheme.error)
+            TextButton(text = "前往设置", onClick = onOpenSettings)
             return@Column
         }
         LazyColumn(
@@ -357,8 +402,8 @@ private fun ChatPane(vm: BrowserViewModel, onOpenSettings: () -> Unit, prefill: 
                     // 工具执行痕迹：让用户看得见 AI 正在动网页
                     Text(
                         "🛠 ${m.content}",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.primary,
+                        fontSize = MiuixTheme.textStyles.footnote2.fontSize,
+                        color = MiuixTheme.colorScheme.primary,
                         modifier = Modifier.padding(start = 4.dp)
                     )
                 } else {
@@ -367,39 +412,57 @@ private fun ChatPane(vm: BrowserViewModel, onOpenSettings: () -> Unit, prefill: 
                         Modifier.fillMaxWidth(),
                         horizontalArrangement = if (isUser) Arrangement.End else Arrangement.Start
                     ) {
-                        Surface(
-                            color = if (isUser) MaterialTheme.colorScheme.primaryContainer
-                            else MaterialTheme.colorScheme.surfaceVariant,
-                            shape = RoundedCornerShape(12.dp),
-                            modifier = Modifier.widthIn(max = 300.dp)
+                        Card(
+                            modifier = Modifier.widthIn(max = 300.dp),
+                            cornerRadius = 12.dp,
+                            colors = top.yukonga.miuix.kmp.basic.CardDefaults.defaultColors(
+                                color = if (isUser) MiuixTheme.colorScheme.primaryContainer
+                                else MiuixTheme.colorScheme.surfaceContainerHigh
+                            )
                         ) {
-                            Text(m.content, Modifier.padding(10.dp), style = MaterialTheme.typography.bodyMedium)
+                            Text(
+                                m.content,
+                                modifier = Modifier.padding(10.dp),
+                                fontSize = MiuixTheme.textStyles.body2.fontSize,
+                                color = if (isUser) MiuixTheme.colorScheme.onPrimaryContainer
+                                else MiuixTheme.colorScheme.onSurfaceContainerHigh
+                            )
                         }
                     }
                 }
             }
             if (loading) {
-                item { Text("思考中…", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary) }
+                item {
+                    Text(
+                        "思考中…",
+                        fontSize = MiuixTheme.textStyles.footnote1.fontSize,
+                        color = MiuixTheme.colorScheme.primary
+                    )
+                }
             }
         }
         Spacer(Modifier.height(8.dp))
 
         // ---------- 待发送附件提示 ----------
         attachment?.let { att ->
-            Surface(
-                color = MaterialTheme.colorScheme.surfaceVariant,
-                shape = RoundedCornerShape(10.dp),
-                modifier = Modifier.fillMaxWidth()
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                cornerRadius = 10.dp,
+                insideMargin = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                colors = top.yukonga.miuix.kmp.basic.CardDefaults.defaultColors(
+                    color = MiuixTheme.colorScheme.surfaceContainerHigh
+                )
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         (if (att.imageBytes != null) "🖼 " else "📄 ") + att.name +
                             (att.text?.let { "（${it.length}字）" } ?: ""),
-                        style = MaterialTheme.typography.labelSmall,
+                        fontSize = MiuixTheme.textStyles.footnote2.fontSize,
+                        color = MiuixTheme.colorScheme.onSurface,
                         modifier = Modifier.weight(1f),
                         maxLines = 1
                     )
-                    TextButton(onClick = { attachment = null }) { Text("移除", style = MaterialTheme.typography.labelSmall) }
+                    TextButton(text = "移除", onClick = { attachment = null })
                 }
             }
             Spacer(Modifier.height(6.dp))
@@ -407,37 +470,48 @@ private fun ChatPane(vm: BrowserViewModel, onOpenSettings: () -> Unit, prefill: 
 
         // ---------- 输入行：附件 + 输入框 + 发送（高度固定，键盘不会拉伸输入框） ----------
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
-            Surface(
-                onClick = { pickFile.launch("*/*") },
-                color = MaterialTheme.colorScheme.surfaceVariant,
-                shape = RoundedCornerShape(26.dp),
-                modifier = Modifier.height(52.dp)
+            // 附件按钮：圆形可点区
+            Box(
+                Modifier
+                    .size(52.dp)
+                    .clip(CircleShape)
+                    .background(MiuixTheme.colorScheme.surfaceContainerHigh)
+                    .clickable { pickFile.launch("*/*") },
+                contentAlignment = Alignment.Center
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.padding(horizontal = 14.dp)
-                ) { Text("📎", style = MaterialTheme.typography.titleMedium) }
+                Text(
+                    "📎",
+                    fontSize = MiuixTheme.textStyles.title3.fontSize,
+                    color = MiuixTheme.colorScheme.onSurface
+                )
             }
             Spacer(Modifier.width(6.dp))
             // BasicTextField + 装饰盒：绕开 OutlinedTextField 280dp 最小宽度导致的横向溢出
-            BasicTextField(
-                value = input,
-                onValueChange = { input = it },
-                // 高度固定（竖框）：文字多了在框内滚动，不会被键盘或内容撑高
-                modifier = Modifier.weight(1f).height(76.dp),
-                textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface),
-                maxLines = 3,
-                enabled = !loading
-            ) { inner ->
-                OutlinedTextFieldDefaults.DecorationBox(
+            Box(
+                Modifier
+                    .weight(1f)
+                    .height(76.dp)
+                    .clip(RoundedCornerShape(18.dp))
+                    .background(MiuixTheme.colorScheme.surfaceContainerHigh)
+                    .padding(horizontal = 14.dp, vertical = 14.dp)
+            ) {
+                if (input.isEmpty()) {
+                    Text(
+                        "问点什么…",
+                        fontSize = MiuixTheme.textStyles.body1.fontSize,
+                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary
+                    )
+                }
+                BasicTextField(
                     value = input,
-                    innerTextField = inner,
-                    enabled = !loading,
-                    singleLine = false,
-                    visualTransformation = androidx.compose.ui.text.input.VisualTransformation.None,
-                    interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
-                    placeholder = { Text("问点什么…") },
-                    contentPadding = OutlinedTextFieldDefaults.contentPadding(top = 14.dp, bottom = 14.dp)
+                    onValueChange = { input = it },
+                    // 高度固定（竖框）：文字多了在框内滚动，不会被键盘或内容撑高
+                    modifier = Modifier.fillMaxSize(),
+                    textStyle = MiuixTheme.textStyles.body1.copy(
+                        color = MiuixTheme.colorScheme.onSurface
+                    ),
+                    maxLines = 3,
+                    enabled = !loading
                 )
             }
             Spacer(Modifier.width(6.dp))
@@ -495,7 +569,32 @@ private fun ChatPane(vm: BrowserViewModel, onOpenSettings: () -> Unit, prefill: 
                 },
                 enabled = !loading,
                 modifier = Modifier.height(52.dp)
-            ) { Text("发送") }
+            ) { Text("发送", fontSize = MiuixTheme.textStyles.button.fontSize) }
+        }
+    }
+}
+
+/** 小号可点胶囊：用于对话面板里的开关项与常用问法，避免按钮把行高撑大 */
+@Composable
+private fun ChatToggle(text: String, onClick: () -> Unit) {
+    Card(
+        modifier = Modifier.height(34.dp),
+        cornerRadius = 17.dp,
+        insideMargin = PaddingValues(horizontal = 12.dp),
+        colors = top.yukonga.miuix.kmp.basic.CardDefaults.defaultColors(
+            color = MiuixTheme.colorScheme.surfaceContainerHigh
+        )
+    ) {
+        Row(
+            Modifier.fillMaxSize().clickable(onClick = onClick),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text,
+                fontSize = MiuixTheme.textStyles.footnote2.fontSize,
+                color = MiuixTheme.colorScheme.primary,
+                maxLines = 1
+            )
         }
     }
 }

@@ -42,13 +42,13 @@ import com.java.myapplication.ui.miuix.MxSwitch
 import com.java.myapplication.userscript.ScriptLog
 import com.java.myapplication.userscript.ScriptStore
 import kotlinx.coroutines.launch
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Switch
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.overlay.OverlayDialog
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import com.java.myapplication.ui.miuix.MxCard
+import com.java.myapplication.ui.theme.GlassTone
 
 /**
  * 扩展管理页：用户脚本 / 插件 / MCP 三个二级页（Miuix 重写）。
@@ -525,11 +525,12 @@ private fun ExtensionCard(
     deletable: Boolean,
     extra: @Composable (() -> Unit)? = null
 ) {
-    Card(
+    MxCard(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 4.dp),
-        insideMargin = PaddingValues(horizontal = 16.dp, vertical = 12.dp)
+        insideMargin = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+        tone = GlassTone.Regular
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
@@ -576,14 +577,12 @@ private fun ExtensionCard(
 /** 小号胶囊按钮：用于卡片内的次要操作 */
 @Composable
 private fun MxSmallButton(text: String, onClick: () -> Unit) {
-    Card(
+    MxCard(
         modifier = Modifier
             .height(34.dp)
             .clickable(onClick = onClick),
         insideMargin = PaddingValues(0.dp),
-        colors = CardDefaults.defaultColors(
-            color = MiuixTheme.colorScheme.secondaryContainer
-        )
+        tone = GlassTone.Thin
     ) {
         Box(
             Modifier.fillMaxWidth().height(34.dp),

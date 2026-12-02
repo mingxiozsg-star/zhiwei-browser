@@ -45,8 +45,8 @@ import com.java.myapplication.BrowserViewModel
 import com.java.myapplication.Settings
 import com.java.myapplication.Store
 import com.java.myapplication.Tab
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.CardDefaults
+import com.java.myapplication.ui.miuix.MxCard
+import com.java.myapplication.ui.theme.GlassTone
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.overlay.OverlayBottomSheet
@@ -107,8 +107,8 @@ fun BrowserScreen(
 
             // ---------- 加载进度 ----------
             if (tab?.isLoading == true && !tab.isHome) {
-                androidx.compose.material3.LinearProgressIndicator(
-                    progress = { tab.progress / 100f },
+                top.yukonga.miuix.kmp.basic.LinearProgressIndicator(
+                    progress = tab.progress / 100f,
                     modifier = Modifier.fillMaxWidth().height(2.dp)
                 )
             } else {
@@ -167,13 +167,11 @@ fun BrowserScreen(
                     onMenu = { menuOpen = true }
                 )
             } else {
-                Card(
+                MxCard(
                     modifier = Modifier.fillMaxWidth(),
                     cornerRadius = 0.dp,
                     insideMargin = PaddingValues(0.dp),
-                    colors = CardDefaults.defaultColors(
-                        color = MiuixTheme.colorScheme.surface
-                    )
+                    tone = GlassTone.Thick
                 ) {
                     BottomBarContent(
                         tab = tab,
@@ -545,13 +543,11 @@ private fun AddressPill(tab: Tab, modifier: Modifier, onNavigate: (String) -> Un
         if (!editing) text = if (tab.searchQuery.isNotEmpty()) tab.searchQuery else tab.url
     }
 
-    Card(
+    MxCard(
         modifier = modifier.padding(horizontal = 4.dp),
         cornerRadius = 22.dp,
         insideMargin = PaddingValues(horizontal = 2.dp, vertical = 0.dp),
-        colors = CardDefaults.defaultColors(
-            color = MiuixTheme.colorScheme.secondaryContainer
-        )
+        tone = GlassTone.Thick
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Spacer(Modifier.width(12.dp))
@@ -616,13 +612,11 @@ private fun FindBar(
     onNext: () -> Unit,
     onClose: () -> Unit
 ) {
-    Card(
+    MxCard(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp),
         cornerRadius = 18.dp,
         insideMargin = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
-        colors = CardDefaults.defaultColors(
-            color = MiuixTheme.colorScheme.secondaryContainer
-        )
+        tone = GlassTone.Regular
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.weight(1f)) {
@@ -681,16 +675,14 @@ private fun TabStrip(vm: BrowserViewModel) {
     ) {
         itemsIndexed(vm.tabs, key = { _, t -> t.id }) { index, t ->
             val selected = index == vm.currentIndex
-            Card(
+            MxCard(
                 modifier = Modifier
                     .padding(end = 6.dp)
                     .clickable { vm.currentIndex = index },
                 cornerRadius = 16.dp,
                 insideMargin = PaddingValues(start = 12.dp, end = 2.dp, top = 4.dp, bottom = 4.dp),
-                colors = CardDefaults.defaultColors(
-                    color = if (selected) MiuixTheme.colorScheme.primaryContainer
-                    else MiuixTheme.colorScheme.secondaryContainer
-                )
+                tone = if (selected) GlassTone.Thick else GlassTone.Thin,
+                tint = if (selected) MiuixTheme.colorScheme.primary else null
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(

@@ -20,7 +20,6 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -159,7 +158,13 @@ class MainActivity : ComponentActivity() {
                     androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
                         .provides(this@MainActivity)
                 ) {
+                    // 根容器必须有背景：之前只有 fillMaxSize，没有背景时窗口默认底色
+                    // 是纯黑，任何没有自绘背景的页面（设置、下载、扩展页…）都会整片发黑。
+                    // 这里铺一层统一的 AppBackdrop（深蓝黑 + 品牌色光斑），
+                    // 既是"不再纯黑"，也让上层玻璃面板有东西可透。
                     Box(Modifier.fillMaxSize()) {
+                        com.java.myapplication.ui.theme.AppBackdrop(dark = dark)
+                        Box(Modifier.fillMaxSize()) {
                 AnimatedContent(
                     targetState = screen,
                     transitionSpec = {
@@ -291,7 +296,8 @@ class MainActivity : ComponentActivity() {
                 // 本项目根节点是裸 Box 而非 Miuix Scaffold，缺了这一层就会出现
                 // "menuOpen 明明变成 true，屏幕却什么都没弹出"的现象。
                 top.yukonga.miuix.kmp.utils.MiuixPopupUtils.MiuixPopupHost()
-                }
+                        }
+                    }
                 }
             }
         }

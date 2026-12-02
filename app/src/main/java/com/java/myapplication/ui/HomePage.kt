@@ -40,7 +40,6 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.input.ImeAction
@@ -51,10 +50,10 @@ import com.java.myapplication.R
 import com.java.myapplication.Settings
 import com.java.myapplication.Shortcut
 import com.java.myapplication.Store
+import com.java.myapplication.ui.theme.GlassTone
+import com.java.myapplication.ui.theme.glass
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.overlay.OverlayDialog
@@ -221,64 +220,76 @@ fun HomePage(
 
             // ---------- 搜索胶囊 ----------
             item {
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    cornerRadius = if (boxShape == CircleShape) 28.dp else 16.dp,
-                    insideMargin = PaddingValues(0.dp),
-                    colors = CardDefaults.defaultColors(
-                        color = if (dark) Color.White.copy(alpha = 0.20f)
-                        else Color.White.copy(alpha = 0.55f)
-                    )
+                // 液态玻璃：整条胶囊用一层玻璃材质，内部的 TextField 必须
+                // 透明化，否则 Miuix TextField 自带的 surface 会在玻璃上再糊
+                // 一块实心色 —— 那正是「搜索框纯黑 / 平白无故大一圈」的来源。
+                val shape = if (boxShape == CircleShape) CircleShape else RoundedCornerShape(18.dp)
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .glass(GlassTone.Thick, dark, shape)
+                        .padding(horizontal = 4.dp, vertical = 2.dp)
                 ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Spacer(Modifier.width(14.dp))
-                        Text(
-                            "🔍",
-                            fontSize = MiuixTheme.textStyles.body1.fontSize,
-                            color = onBg.copy(alpha = 0.8f)
-                        )
-                        Box(Modifier.weight(1f)) {
-                            TextField(
-                                value = query,
-                                onValueChange = { query = it },
-                                label = "搜索或输入网址",
-                                useLabelAsPlaceholder = true,
-                                singleLine = true,
-                                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                                keyboardActions = androidx.compose.foundation.text.KeyboardActions(
-                                    onSearch = { if (query.isNotBlank()) onSearch(query) }
-                                )
+                    Spacer(Modifier.width(6.dp))
+                    Text(
+                        "🔍",
+                        fontSize = MiuixTheme.textStyles.body1.fontSize,
+                        color = onBg.copy(alpha = 0.8f)
+                    )
+                    Box(Modifier.weight(1f)) {
+                        TextField(
+                            value = query,
+                            onValueChange = { query = it },
+                            label = "搜索或输入网址",
+                            useLabelAsPlaceholder = true,
+                            singleLine = true,
+                            // 关键三点，缺一个就会「纯黑 / 大一圈」：
+                            // 1) backgroundColor 透明 —— 否则自带 surface 在玻璃上糊一块实心色
+                            // 2) insideMargin 收紧 —— 默认内边距是给独立输入框设计的，套在胶囊里会撑高
+                            // 3) cornerRadius 0 —— 外层胶囊已经有圆角，内层再圆会形成双边框
+                            colors = top.yukonga.miuix.kmp.basic.TextFieldDefaults.textFieldColors(
+                                backgroundColor = Color.Transparent,
+                                labelColor = onBg.copy(alpha = 0.75f),
+                                borderColor = Color.Transparent
+                            ),
+                            insideMargin = androidx.compose.ui.unit.DpSize(6.dp, 6.dp),
+                            cornerRadius = 0.dp,
+                            textStyle = MiuixTheme.textStyles.body1,
+                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                            keyboardActions = KeyboardActions(
+                                onSearch = { if (query.isNotBlank()) onSearch(query) }
                             )
-                        }
-                        // 扫一扫
-                        Box(
-                            Modifier
-                                .size(44.dp)
-                                .clip(CircleShape)
-                                .clickable(onClick = onScan),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            androidx.compose.foundation.Image(
-                                painter = painterResource(R.drawable.ic_scan),
-                                contentDescription = "扫一扫",
-                                modifier = Modifier.size(22.dp)
-                            )
-                        }
-                        // 分隔线 + 搜索
-                        Box(
-                            Modifier.width(1.dp).height(22.dp)
-                                .background(onBg.copy(alpha = 0.25f))
-                        )
-                        Text(
-                            "搜索",
-                            fontSize = MiuixTheme.textStyles.body1.fontSize,
-                            color = onBg,
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(14.dp))
-                                .clickable { if (query.isNotBlank()) onSearch(query) }
-                                .padding(horizontal = 16.dp, vertical = 14.dp)
                         )
                     }
+                    // 扫一扫
+                    Box(
+                        Modifier
+                            .size(36.dp)
+                            .clip(CircleShape)
+                            .clickable(onClick = onScan),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        androidx.compose.foundation.Image(
+                            painter = painterResource(R.drawable.ic_scan),
+                            contentDescription = "扫一扫",
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                    // 分隔线 + 搜索
+                    Box(
+                        Modifier.width(1.dp).height(20.dp)
+                            .background(onBg.copy(alpha = 0.22f))
+                    )
+                    Text(
+                        "搜索",
+                        fontSize = MiuixTheme.textStyles.body1.fontSize,
+                        color = onBg,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(14.dp))
+                            .clickable { if (query.isNotBlank()) onSearch(query) }
+                            .padding(horizontal = 14.dp, vertical = 10.dp)
+                    )
                 }
             }
 
@@ -287,17 +298,14 @@ fun HomePage(
                 item { Spacer(Modifier.height(8.dp)) }
                 items(suggestions) { item ->
                     val (title, url) = item
-                    Card(
+                    MxCard(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(vertical = 3.dp)
                             .clickable { onOpenUrl(url) },
                         cornerRadius = 14.dp,
                         insideMargin = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
-                        colors = CardDefaults.defaultColors(
-                            color = if (hasWallpaper) Color.Black.copy(alpha = 0.30f)
-                            else onBg.copy(alpha = if (dark) 0.08f else 0.06f)
-                        )
+                        tone = if (hasWallpaper) GlassTone.Thick else GlassTone.Regular
                     ) {
                         Text(
                             title,
@@ -323,14 +331,11 @@ fun HomePage(
                 val shortcuts = Store.shortcuts.toList()
                 val rows = (shortcuts + null).chunked(4) // 末尾 null = 添加按钮
                 item {
-                    Card(
-                        modifier = Modifier.fillMaxWidth(),
-                        cornerRadius = 26.dp,
-                        insideMargin = PaddingValues(vertical = 18.dp, horizontal = 6.dp),
-                        colors = CardDefaults.defaultColors(
-                            color = if (dark) Color.White.copy(alpha = 0.13f)
-                            else Color.White.copy(alpha = 0.35f)
-                        )
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .glass(GlassTone.Regular, dark, RoundedCornerShape(26.dp))
+                            .padding(vertical = 18.dp, horizontal = 6.dp)
                     ) {
                         rows.forEach { row ->
                             Row(

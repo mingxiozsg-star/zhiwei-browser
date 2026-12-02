@@ -45,13 +45,13 @@ import com.java.myapplication.UpdateChecker
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TopAppBar
 import top.yukonga.miuix.kmp.overlay.OverlayBottomSheet
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import com.java.myapplication.ui.miuix.MxCard
+import com.java.myapplication.ui.theme.GlassTone
 
 fun humanSize(bytes: Long): String {
     if (bytes <= 0) return "—"
@@ -405,7 +405,7 @@ private fun RecordRow(
 /** 底部面板里的一行动作 */
 @Composable
 private fun SheetAction(text: String, danger: Boolean = false, onClick: () -> Unit) {
-    Card(
+    MxCard(
         modifier = Modifier
             .fillMaxWidth()
             .padding(vertical = 3.dp)
@@ -413,9 +413,7 @@ private fun SheetAction(text: String, danger: Boolean = false, onClick: () -> Un
             .combinedClickable(onClick = onClick, onLongClick = onClick),
         cornerRadius = 14.dp,
         insideMargin = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
-        colors = CardDefaults.defaultColors(
-            color = MiuixTheme.colorScheme.surfaceContainer
-        )
+        tone = GlassTone.Regular
     ) {
         Text(
             text,
@@ -447,15 +445,13 @@ fun DownloadTaskCard(task: DlTask, context: android.content.Context, compact: Bo
         animationSpec = tween(220),
         label = "dlProgress"
     )
-    Card(
+    MxCard(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = if (compact) 0.dp else 14.dp),
         cornerRadius = 18.dp,
         insideMargin = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
-        colors = CardDefaults.defaultColors(
-            color = MiuixTheme.colorScheme.surfaceContainer
-        )
+        tone = GlassTone.Regular
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
@@ -501,14 +497,17 @@ fun DownloadTaskCard(task: DlTask, context: android.content.Context, compact: Bo
         }
         Spacer(Modifier.height(8.dp))
         if (task.total > 0) {
-            androidx.compose.material3.LinearProgressIndicator(
-                progress = { animated },
+            top.yukonga.miuix.kmp.basic.LinearProgressIndicator(
+                progress = animated,
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(6.dp)
                     .clip(RoundedCornerShape(3.dp)),
-                color = MiuixTheme.colorScheme.primary,
-                trackColor = MiuixTheme.colorScheme.disabledSecondaryVariant
+                colors = top.yukonga.miuix.kmp.basic.ProgressIndicatorDefaults
+                    .progressIndicatorColors(
+                        foregroundColor = MiuixTheme.colorScheme.primary,
+                        backgroundColor = MiuixTheme.colorScheme.disabledSecondaryVariant
+                    )
             )
             Spacer(Modifier.height(4.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
@@ -519,13 +518,16 @@ fun DownloadTaskCard(task: DlTask, context: android.content.Context, compact: Bo
                 )
             }
         } else {
-            androidx.compose.material3.LinearProgressIndicator(
+            top.yukonga.miuix.kmp.basic.LinearProgressIndicator(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(6.dp)
                     .clip(RoundedCornerShape(3.dp)),
-                color = MiuixTheme.colorScheme.primary,
-                trackColor = MiuixTheme.colorScheme.disabledSecondaryVariant
+                colors = top.yukonga.miuix.kmp.basic.ProgressIndicatorDefaults
+                    .progressIndicatorColors(
+                        foregroundColor = MiuixTheme.colorScheme.primary,
+                        backgroundColor = MiuixTheme.colorScheme.disabledSecondaryVariant
+                    )
             )
         }
     }

@@ -49,12 +49,13 @@ import com.java.myapplication.Settings
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.Button
-import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.overlay.OverlayDialog
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import com.java.myapplication.ui.miuix.MxCard
+import com.java.myapplication.ui.theme.GlassTone
 
 private val BrandGradient = Brush.verticalGradient(
     listOf(Color(0xFF3F51B5), Color(0xFF00BCD4))
@@ -127,10 +128,11 @@ fun AiProviderPicker() {
 
     Box {
         // 触发卡片：整块可点，点击后弹出 Miuix 列表浮层
-        Card(
+        MxCard(
             modifier = Modifier.fillMaxWidth(),
             cornerRadius = 12.dp,
-            insideMargin = PaddingValues(0.dp)
+            insideMargin = PaddingValues(0.dp),
+            tone = GlassTone.Regular
         ) {
             Row(
                 Modifier
@@ -324,10 +326,11 @@ private fun OnboardPage(emoji: String, title: String, lines: List<String>) {
                 visible = show,
                 enter = fadeIn(tween(450, 250 + i * 120)) + slideInVertically(tween(450, 250 + i * 120)) { it / 3 }
             ) {
-                Card(
+                MxCard(
                     modifier = Modifier.fillMaxWidth().padding(vertical = 5.dp),
                     cornerRadius = 14.dp,
-                    insideMargin = PaddingValues(0.dp)
+                    insideMargin = PaddingValues(0.dp),
+                    tone = GlassTone.Regular
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,

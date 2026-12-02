@@ -43,11 +43,13 @@ import com.java.myapplication.BrowserViewModel
 import com.java.myapplication.Settings
 import com.java.myapplication.ai.AiClient
 import com.java.myapplication.ai.Translator
+import com.java.myapplication.ui.miuix.MxCard
+import com.java.myapplication.ui.theme.GlassTone
+import com.java.myapplication.ui.theme.LocalDarkTheme
+import com.java.myapplication.ui.theme.glass
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.Button
-import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
-import top.yukonga.miuix.kmp.basic.Surface
 import top.yukonga.miuix.kmp.basic.Switch
 import top.yukonga.miuix.kmp.basic.TabRow
 import top.yukonga.miuix.kmp.basic.Text
@@ -71,6 +73,8 @@ fun AiSheet(
     val tabTitles = listOf("总结", "翻译", "对话")
 
     // 自绘底部面板（不用 ModalBottomSheet）：整块悬浮在输入法之上，输入框高度固定、不被键盘拉伸
+    val panelShape = RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp)
+    val dark = LocalDarkTheme.current
     Box(Modifier.fillMaxSize()) {
         Box(
             Modifier
@@ -82,14 +86,16 @@ fun AiSheet(
                     onClick = onDismiss
                 )
         )
-        Surface(
+        // 面板本体：走液态玻璃，不再用不透明的 Surface(surface)。
+        // 原先暗色下 colorScheme.surface = Slate950(#0E1014)，等于一块纯黑板子，
+        // 这是「有些地方是纯黑色」最明显的一处。
+        Column(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
                 .imePadding()
-                .heightIn(max = 560.dp),
-            shape = RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp),
-            color = MiuixTheme.colorScheme.surface
+                .heightIn(max = 560.dp)
+                .glass(GlassTone.Thick, dark, panelShape),
         ) {
             Column(
                 Modifier
@@ -412,13 +418,11 @@ private fun ChatPane(vm: BrowserViewModel, onOpenSettings: () -> Unit, prefill: 
                         Modifier.fillMaxWidth(),
                         horizontalArrangement = if (isUser) Arrangement.End else Arrangement.Start
                     ) {
-                        Card(
+                        MxCard(
                             modifier = Modifier.widthIn(max = 300.dp),
                             cornerRadius = 12.dp,
-                            colors = top.yukonga.miuix.kmp.basic.CardDefaults.defaultColors(
-                                color = if (isUser) MiuixTheme.colorScheme.primaryContainer
-                                else MiuixTheme.colorScheme.surfaceContainerHigh
-                            )
+                            tone = if (isUser) GlassTone.Thick else GlassTone.Regular,
+                            tint = if (isUser) MiuixTheme.colorScheme.primary else null
                         ) {
                             Text(
                                 m.content,
@@ -445,13 +449,11 @@ private fun ChatPane(vm: BrowserViewModel, onOpenSettings: () -> Unit, prefill: 
 
         // ---------- 待发送附件提示 ----------
         attachment?.let { att ->
-            Card(
+            MxCard(
                 modifier = Modifier.fillMaxWidth(),
                 cornerRadius = 10.dp,
                 insideMargin = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
-                colors = top.yukonga.miuix.kmp.basic.CardDefaults.defaultColors(
-                    color = MiuixTheme.colorScheme.surfaceContainerHigh
-                )
+                tone = GlassTone.Thin
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
@@ -577,13 +579,11 @@ private fun ChatPane(vm: BrowserViewModel, onOpenSettings: () -> Unit, prefill: 
 /** 小号可点胶囊：用于对话面板里的开关项与常用问法，避免按钮把行高撑大 */
 @Composable
 private fun ChatToggle(text: String, onClick: () -> Unit) {
-    Card(
+    MxCard(
         modifier = Modifier.height(34.dp),
         cornerRadius = 17.dp,
         insideMargin = PaddingValues(horizontal = 12.dp),
-        colors = top.yukonga.miuix.kmp.basic.CardDefaults.defaultColors(
-            color = MiuixTheme.colorScheme.surfaceContainerHigh
-        )
+        tone = GlassTone.Thin
     ) {
         Row(
             Modifier.fillMaxSize().clickable(onClick = onClick),

@@ -52,8 +52,6 @@ import com.journeyapps.barcodescanner.BarcodeResult
 import com.journeyapps.barcodescanner.BarcodeView
 import com.journeyapps.barcodescanner.DefaultDecoderFactory
 import kotlinx.coroutines.launch
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.overlay.OverlayDialog
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -233,10 +231,14 @@ fun ScanScreen(
         ) {
             if (decoding) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    androidx.compose.material3.CircularProgressIndicator(
-                        Modifier.size(18.dp),
+                    top.yukonga.miuix.kmp.basic.CircularProgressIndicator(
+                        modifier = Modifier.size(18.dp),
                         strokeWidth = 2.dp,
-                        color = Color.White
+                        colors = top.yukonga.miuix.kmp.basic.ProgressIndicatorDefaults
+                            .progressIndicatorColors(
+                                foregroundColor = Color.White,
+                                backgroundColor = Color.White.copy(alpha = 0.25f)
+                            )
                     )
                     Spacer(Modifier.width(10.dp))
                     Text(
@@ -277,7 +279,7 @@ fun ScanScreen(
                 Spacer(Modifier.height(6.dp))
                 Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
                     recent.forEach { s ->
-                        Card(
+                        MxCard(
                             modifier = Modifier
                                 .padding(end = 8.dp)
                                 .clickable {
@@ -291,9 +293,7 @@ fun ScanScreen(
                                 },
                             cornerRadius = 14.dp,
                             insideMargin = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
-                            colors = CardDefaults.defaultColors(
-                                color = Color.White.copy(alpha = 0.14f)
-                            )
+                            tone = GlassTone.Regular
                         ) {
                             Text(
                                 s.text.take(18),
@@ -322,16 +322,13 @@ private fun PillButton(
     filled: Boolean,
     onClick: () -> Unit,
 ) {
-    Card(
+    MxCard(
         modifier = Modifier
             .height(44.dp)
             .clickable(onClick = onClick),
         cornerRadius = 22.dp,
         insideMargin = PaddingValues(horizontal = 18.dp, vertical = 0.dp),
-        colors = CardDefaults.defaultColors(
-            color = if (filled) Color.White.copy(alpha = 0.92f)
-            else Color.White.copy(alpha = 0.18f)
-        )
+        tone = if (filled) GlassTone.Overlay else GlassTone.Regular
     ) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             Text(

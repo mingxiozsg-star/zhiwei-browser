@@ -17,10 +17,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
 import com.java.myapplication.BrowserViewModel.PageCue
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.overlay.OverlayDialog
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import com.java.myapplication.ui.miuix.MxCard
+import com.java.myapplication.ui.theme.GlassTone
 
 /**
  * 网页提示层：命中「英文页面 / 长文页面」时弹出的确认卡片。
@@ -53,13 +54,11 @@ fun PageCueHost(
         )
     } else {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
-            Card(
+            MxCard(
                 modifier = Modifier.fillMaxWidth().padding(12.dp).a11yLive(),
                 cornerRadius = 18.dp,
                 insideMargin = PaddingValues(16.dp),
-                colors = CardDefaults.defaultColors(
-                    color = MiuixTheme.colorScheme.surfaceContainer
-                )
+                tone = GlassTone.Thick
             ) {
                 Text(cue.title, style = MiuixTheme.textStyles.title3)
                 Spacer(Modifier.height(6.dp))
@@ -84,8 +83,11 @@ fun PageCueHost(
 /**
  * 读屏分支的确认框。
  *
- * 这里刻意保留平台 AlertDialog 而不是 Miuix 自绘弹窗：读屏场景的关键不是视觉，
- * 而是焦点顺序、播报时机和系统手势返回，这些交给平台最稳。
+ * 之前这里用的是平台 Material3 AlertDialog，理由是「焦点顺序交给系统最稳」。
+ * 但它和全局液态玻璃材质割裂得很明显 —— 一个系统灰白弹窗突然跳出来。
+ * 现在统一换成 Miuix OverlayDialog：它本身走 DialogLayout，焦点与返回键
+ * 同样由系统对话框窗口处理，可访问性不退化，材质也与全站一致。
+ * 播报仍由 PageCueHost 里的 A11y.announce 负责。
  */
 @Composable
 private fun A11yDialog(
@@ -96,24 +98,18 @@ private fun A11yDialog(
     onMute: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    androidx.compose.material3.AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { androidx.compose.material3.Text(title) },
-        text = { androidx.compose.material3.Text(body) },
-        confirmButton = {
-            androidx.compose.material3.TextButton(onClick = onConfirm) {
-                androidx.compose.material3.Text(confirm)
-            }
-        },
-        dismissButton = {
-            Column {
-                androidx.compose.material3.TextButton(onClick = onMute) {
-                    androidx.compose.material3.Text("本网站不再提示")
-                }
-                androidx.compose.material3.TextButton(onClick = onDismiss) {
-                    androidx.compose.material3.Text("先不用")
-                }
-            }
+    OverlayDialog(
+        show = true,
+        title = title,
+        summary = body,
+        onDismissRequest = onDismiss
+    ) {
+        Column(Modifier.padding(horizontal = 24.dp, vertical = 8.dp)) {
+            MxDialogButton(confirm, filled = true, modifier = Modifier.fillMaxWidth()) { onConfirm() }
+            Spacer(Modifier.height(8.dp))
+            MxDialogButton("本网站不再提示", filled = false, modifier = Modifier.fillMaxWidth()) { onMute() }
+            Spacer(Modifier.height(8.dp))
+            MxDialogButton("先不用", filled = false, modifier = Modifier.fillMaxWidth()) { onDismiss() }
         }
-    )
+    }
 }

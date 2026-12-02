@@ -5,6 +5,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.staticCompositionLocalOf
 
 private val DarkColorScheme = darkColorScheme(
     primary = Indigo300,
@@ -43,6 +45,18 @@ private val LightColorScheme = lightColorScheme(
     outline = Slate200
 )
 
+/**
+ * 全局明暗信号。
+ *
+ * 玻璃材质需要知道"当前是不是暗色"才能给出正确的透明度 —— 亮色玻璃盖在
+ * 深色壁纸上是雾，暗色玻璃盖在白底上是脏灰。之前每个页面各自传 dark 参数，
+ * 漏传的地方就退回亮色，于是同一屏里出现两种材质。
+ *
+ * 这里用 CompositionLocal 统一注入，组件内部直接取，不再依赖调用方传参。
+ * 默认 false（亮色）：万一有组件在 Theme 之外渲染，也不会崩。
+ */
+val LocalDarkTheme = staticCompositionLocalOf { false }
+
 @Composable
 fun MyApplicationTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
@@ -54,7 +68,9 @@ fun MyApplicationTheme(
         content = {
             // 内层再包一层 Miuix 主题：两套设计系统的 CompositionLocal 互不干扰，
             // 这样迁移中的界面可以混用 Material3 与 Miuix 组件而不串色。
-            ZhiweiMiuixTheme(darkTheme = darkTheme, content = content)
+            CompositionLocalProvider(LocalDarkTheme provides darkTheme) {
+                ZhiweiMiuixTheme(darkTheme = darkTheme, content = content)
+            }
         }
     )
 }

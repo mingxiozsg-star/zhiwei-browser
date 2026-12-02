@@ -59,14 +59,14 @@ import com.java.myapplication.ui.miuix.MxNote
 import com.java.myapplication.ui.miuix.MxSection
 import com.java.myapplication.ui.miuix.MxSwitch
 import kotlinx.coroutines.launch
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.basic.TopAppBar
 import top.yukonga.miuix.kmp.overlay.OverlayDialog
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import com.java.myapplication.ui.miuix.MxCard
+import com.java.myapplication.ui.theme.GlassTone
 
 /**
  * 设置页（Miuix 重写）。
@@ -1000,11 +1000,12 @@ private fun MxSlider(
                 color = MiuixTheme.colorScheme.onSurfaceVariantSummary
             )
         }
-        androidx.compose.material3.Slider(
+        top.yukonga.miuix.kmp.basic.Slider(
             value = v,
             onValueChange = { v = it },
             onValueChangeFinished = { onChange(v.toInt()) },
-            valueRange = min.toFloat()..max.toFloat()
+            valueRange = min.toFloat()..max.toFloat(),
+            modifier = Modifier.fillMaxWidth()
         )
     }
 }
@@ -1018,18 +1019,14 @@ internal fun MxDialogButton(
     enabled: Boolean = true,
     onClick: () -> Unit
 ) {
-    Card(
+    MxCard(
         modifier = modifier
             .height(44.dp)
             .clickable(enabled = enabled, onClick = onClick),
         insideMargin = PaddingValues(0.dp),
-        colors = CardDefaults.defaultColors(
-            color = when {
-                !enabled -> MiuixTheme.colorScheme.surfaceContainerHigh
-                filled -> MiuixTheme.colorScheme.primary
-                else -> MiuixTheme.colorScheme.surfaceContainerHigh
-            }
-        )
+        cornerRadius = 22.dp,
+        tone = if (filled) GlassTone.Thick else GlassTone.Regular,
+        tint = if (filled && enabled) MiuixTheme.colorScheme.primary else null
     ) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             Text(

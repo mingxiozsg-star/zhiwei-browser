@@ -21,7 +21,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -49,12 +48,12 @@ import androidx.compose.ui.viewinterop.AndroidView
 import com.java.myapplication.Downloader
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TopAppBar
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import com.java.myapplication.ui.miuix.MxCard
+import com.java.myapplication.ui.theme.GlassTone
 
 /** 内置查看目标：uri 为 content:// 或 file://，name 用于判定类型与展示 */
 data class FileTarget(val uri: String, val name: String, val mime: String? = null)
@@ -165,7 +164,13 @@ private fun ImagePane(context: Context, target: FileTarget) {
     if (b == null) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             if (failed) Text("无法解码该图片", color = Color.White)
-            else androidx.compose.material3.CircularProgressIndicator(color = Color.White)
+            else top.yukonga.miuix.kmp.basic.CircularProgressIndicator(
+                colors = top.yukonga.miuix.kmp.basic.ProgressIndicatorDefaults
+                    .progressIndicatorColors(
+                        foregroundColor = Color.White,
+                        backgroundColor = Color.White.copy(alpha = 0.22f)
+                    )
+            )
         }
     } else {
         Image(
@@ -243,8 +248,12 @@ private fun TextPane(context: Context, target: FileTarget) {
     val t = text
     if (t == null) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            androidx.compose.material3.CircularProgressIndicator(
-                color = MiuixTheme.colorScheme.primary
+            top.yukonga.miuix.kmp.basic.CircularProgressIndicator(
+                colors = top.yukonga.miuix.kmp.basic.ProgressIndicatorDefaults
+                    .progressIndicatorColors(
+                        foregroundColor = MiuixTheme.colorScheme.primary,
+                        backgroundColor = MiuixTheme.colorScheme.secondaryContainer
+                    )
             )
         }
     } else {
@@ -271,13 +280,11 @@ private fun InfoPane(
     install: Boolean,
 ) {
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        Card(
+        MxCard(
             modifier = Modifier.padding(28.dp),
             cornerRadius = 18.dp,
             insideMargin = PaddingValues(20.dp),
-            colors = CardDefaults.defaultColors(
-                color = MiuixTheme.colorScheme.surfaceContainer
-            )
+            tone = GlassTone.Thick
         ) {
             Text(
                 target.name,

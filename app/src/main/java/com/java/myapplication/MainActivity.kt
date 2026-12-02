@@ -21,7 +21,6 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -279,6 +278,12 @@ class MainActivity : ComponentActivity() {
                         onDismiss = { scanPending = null }
                     )
                 }
+                // ---------- Miuix 弹层宿主（必须存在，否则所有 Overlay 弹层都是"点了没反应"） ----------
+                // Miuix 的 OverlayDialog / OverlayBottomSheet 只把状态注册进 LocalDialogStates，
+                // 真正负责绘制的只有 MiuixPopupHost —— 而它平时是由 Miuix Scaffold 内置提供的。
+                // 本项目根节点是裸 Box 而非 Miuix Scaffold，缺了这一层就会出现
+                // "menuOpen 明明变成 true，屏幕却什么都没弹出"的现象。
+                top.yukonga.miuix.kmp.utils.MiuixPopupUtils.MiuixPopupHost()
                 }
             }
         }

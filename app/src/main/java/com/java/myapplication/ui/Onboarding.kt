@@ -9,9 +9,11 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -22,16 +24,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -46,11 +42,19 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import com.java.myapplication.Settings
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import top.yukonga.miuix.kmp.basic.Button
+import top.yukonga.miuix.kmp.basic.Card
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.basic.TextButton
+import top.yukonga.miuix.kmp.basic.TextField
+import top.yukonga.miuix.kmp.overlay.OverlayDialog
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 private val BrandGradient = Brush.verticalGradient(
     listOf(Color(0xFF3F51B5), Color(0xFF00BCD4))
@@ -83,7 +87,12 @@ fun SplashScreen(onDone: () -> Unit) {
                     .clip(CircleShape).background(Color.White.copy(alpha = 0.18f)),
                 contentAlignment = Alignment.Center
             ) {
-                Text("知", style = MaterialTheme.typography.displayMedium, color = Color.White)
+                Text(
+                    "知",
+                    fontSize = MiuixTheme.textStyles.title1.fontSize * 2.2f,
+                    fontWeight = FontWeight.SemiBold,
+                    color = Color.White
+                )
             }
             Spacer(Modifier.height(20.dp))
             AnimatedVisibility(
@@ -92,10 +101,18 @@ fun SplashScreen(onDone: () -> Unit) {
                         slideInVertically(tween(600, delayMillis = 300)) { it / 2 }
             ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("知微浏览器", style = MaterialTheme.typography.headlineSmall, color = Color.White)
+                    Text(
+                        "知微浏览器",
+                        fontSize = MiuixTheme.textStyles.title1.fontSize * 1.35f,
+                        fontWeight = FontWeight.SemiBold,
+                        color = Color.White
+                    )
                     Spacer(Modifier.height(6.dp))
-                    Text("见微知著 · 简洁高效", style = MaterialTheme.typography.bodyMedium,
-                        color = Color.White.copy(alpha = 0.75f))
+                    Text(
+                        "见微知著 · 简洁高效",
+                        fontSize = MiuixTheme.textStyles.body2.fontSize,
+                        color = Color.White.copy(alpha = 0.75f)
+                    )
                 }
             }
         }
@@ -107,38 +124,76 @@ fun SplashScreen(onDone: () -> Unit) {
 fun AiProviderPicker() {
     var expanded by remember { mutableStateOf(false) }
     Settings.version.intValue // 订阅设置变更
+
     Box {
-        Surface(
-            onClick = { expanded = true },
-            color = MaterialTheme.colorScheme.surfaceVariant,
-            shape = RoundedCornerShape(12.dp),
-            modifier = Modifier.fillMaxWidth()
+        // 触发卡片：整块可点，点击后弹出 Miuix 列表浮层
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            cornerRadius = 12.dp,
+            insideMargin = PaddingValues(0.dp)
         ) {
             Row(
-                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
+                Modifier
+                    .fillMaxWidth()
+                    .clickable { expanded = true }
+                    .padding(horizontal = 16.dp, vertical = 14.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column(Modifier.weight(1f)) {
-                    Text("AI 厂商", style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text(Settings.aiProvider, style = MaterialTheme.typography.bodyLarge)
+                    Text(
+                        "AI 厂商",
+                        fontSize = MiuixTheme.textStyles.footnote2.fontSize,
+                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary
+                    )
+                    Text(
+                        Settings.aiProvider,
+                        fontSize = MiuixTheme.textStyles.body1.fontSize,
+                        color = MiuixTheme.colorScheme.onSurface
+                    )
                 }
-                Text("▾", style = MaterialTheme.typography.titleMedium)
+                Text(
+                    "▾",
+                    fontSize = MiuixTheme.textStyles.title3.fontSize,
+                    color = MiuixTheme.colorScheme.onSurfaceVariantActions
+                )
             }
         }
-        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            Settings.AI_PROVIDERS.forEach { p ->
-                DropdownMenuItem(
-                    text = { Text(p.first) },
-                    onClick = {
-                        expanded = false
-                        Settings.aiProvider = p.first
-                        if (p.second.isNotEmpty()) {
-                            Settings.aiBase = p.second
-                            Settings.aiModel = p.third
-                        }
+
+        // Miuix 没有 Material3 的上下文 DropdownMenu；
+        // 且 ListPopup 依赖锚点定位，弹层改由根宿主渲染后锚点会失真，故用居中的 OverlayDialog
+        OverlayDialog(
+            show = expanded,
+            title = "选择 AI 厂商",
+            enableWindowDim = false,
+            onDismissRequest = { expanded = false }
+        ) {
+            Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
+                Settings.AI_PROVIDERS.forEach { p ->
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(10.dp))
+                            .clickable {
+                                expanded = false
+                                Settings.aiProvider = p.first
+                                if (p.second.isNotEmpty()) {
+                                    Settings.aiBase = p.second
+                                    Settings.aiModel = p.third
+                                }
+                            }
+                            .padding(horizontal = 12.dp, vertical = 13.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            p.first,
+                            fontSize = MiuixTheme.textStyles.body1.fontSize,
+                            fontWeight = if (Settings.aiProvider == p.first) FontWeight.Medium
+                            else FontWeight.Normal,
+                            color = if (Settings.aiProvider == p.first) MiuixTheme.colorScheme.primary
+                            else MiuixTheme.colorScheme.onSurface
+                        )
                     }
-                )
+                }
             }
         }
     }
@@ -151,13 +206,16 @@ fun OnboardingScreen(onDone: () -> Unit) {
     val scope = rememberCoroutineScope()
 
     Box(Modifier.fillMaxSize().background(Brush.verticalGradient(
-        listOf(MaterialTheme.colorScheme.surface, MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f))
+        listOf(
+            MiuixTheme.colorScheme.background,
+            MiuixTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.4f)
+        )
     ))) {
         Column(Modifier.fillMaxSize()) {
             // 跳过
             Row(Modifier.fillMaxWidth().padding(8.dp), horizontalArrangement = Arrangement.End) {
                 if (pagerState.currentPage < 2) {
-                    TextButton(onClick = onDone) { Text("跳过") }
+                    TextButton(text = "跳过", onClick = onDone)
                 }
             }
             HorizontalPager(state = pagerState, modifier = Modifier.weight(1f)) { page ->
@@ -186,15 +244,19 @@ fun OnboardingScreen(onDone: () -> Unit) {
                             Modifier.padding(4.dp).height(8.dp).width(w.dp)
                                 .clip(CircleShape)
                                 .background(
-                                    if (active) MaterialTheme.colorScheme.primary
-                                    else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.25f)
+                                    if (active) MiuixTheme.colorScheme.primary
+                                    else MiuixTheme.colorScheme.onSurface.copy(alpha = 0.25f)
                                 )
                         )
                     }
                 }
                 if (pagerState.currentPage < 2) {
-                    Button(onClick = { scope.launch { pagerState.animateScrollToPage(pagerState.currentPage + 1) } }) {
-                        Text("下一步")
+                    Button(
+                        onClick = {
+                            scope.launch { pagerState.animateScrollToPage(pagerState.currentPage + 1) }
+                        }
+                    ) {
+                        Text("下一步", fontSize = MiuixTheme.textStyles.button.fontSize)
                     }
                 }
             }
@@ -227,24 +289,34 @@ private fun OnboardPage(emoji: String, title: String, lines: List<String>) {
                 Modifier.size(120.dp).scale(pulse)
                     .clip(CircleShape)
                     .background(Brush.linearGradient(listOf(
-                        MaterialTheme.colorScheme.primary.copy(alpha = 0.25f),
-                        MaterialTheme.colorScheme.tertiary.copy(alpha = 0.25f)
+                        MiuixTheme.colorScheme.primary.copy(alpha = 0.25f),
+                        MiuixTheme.colorScheme.onSurfaceVariantSummary.copy(alpha = 0.2f)
                     ))),
                 contentAlignment = Alignment.Center
             ) {
                 Box(
                     Modifier.size(96.dp).clip(CircleShape)
                         .background(Brush.linearGradient(listOf(
-                            MaterialTheme.colorScheme.primary,
-                            MaterialTheme.colorScheme.tertiary
+                            MiuixTheme.colorScheme.primary,
+                            MiuixTheme.colorScheme.primaryVariant
                         ))),
                     contentAlignment = Alignment.Center
-                ) { Text(emoji, style = MaterialTheme.typography.displaySmall) }
+                ) {
+                    Text(
+                        emoji,
+                        fontSize = MiuixTheme.textStyles.title1.fontSize * 1.5f
+                    )
+                }
             }
         }
         Spacer(Modifier.height(28.dp))
         AnimatedVisibility(visible = show, enter = fadeIn(tween(500, 150)) + slideInVertically(tween(500, 150)) { it / 3 }) {
-            Text(title, style = MaterialTheme.typography.headlineMedium)
+            Text(
+                title,
+                fontSize = MiuixTheme.textStyles.title1.fontSize * 1.25f,
+                fontWeight = FontWeight.SemiBold,
+                color = MiuixTheme.colorScheme.onBackground
+            )
         }
         Spacer(Modifier.height(24.dp))
         lines.forEachIndexed { i, line ->
@@ -252,15 +324,22 @@ private fun OnboardPage(emoji: String, title: String, lines: List<String>) {
                 visible = show,
                 enter = fadeIn(tween(450, 250 + i * 120)) + slideInVertically(tween(450, 250 + i * 120)) { it / 3 }
             ) {
-                Surface(
-                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
-                    shape = RoundedCornerShape(14.dp),
-                    modifier = Modifier.fillMaxWidth().padding(vertical = 5.dp)
+                Card(
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 5.dp),
+                    cornerRadius = 14.dp,
+                    insideMargin = PaddingValues(0.dp)
                 ) {
-                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
-                        Text("✦", color = MaterialTheme.colorScheme.primary)
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)
+                    ) {
+                        Text("✦", color = MiuixTheme.colorScheme.primary)
                         Spacer(Modifier.width(12.dp))
-                        Text(line, style = MaterialTheme.typography.bodyLarge)
+                        Text(
+                            line,
+                            fontSize = MiuixTheme.textStyles.body1.fontSize,
+                            color = MiuixTheme.colorScheme.onSurface
+                        )
                     }
                 }
             }
@@ -280,12 +359,23 @@ private fun OnboardAiPage(onDone: () -> Unit) {
     ) {
         AnimatedVisibility(visible = show, enter = fadeIn(tween(500)) + slideInVertically(tween(500)) { it / 3 }) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text("🔑", style = MaterialTheme.typography.displayMedium)
+                Text(
+                    "🔑",
+                    fontSize = MiuixTheme.textStyles.title1.fontSize * 1.6f
+                )
                 Spacer(Modifier.height(12.dp))
-                Text("配置 AI 服务", style = MaterialTheme.typography.headlineSmall)
+                Text(
+                    "配置 AI 服务",
+                    fontSize = MiuixTheme.textStyles.title1.fontSize * 1.15f,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MiuixTheme.colorScheme.onBackground
+                )
                 Spacer(Modifier.height(4.dp))
-                Text("选择厂商自动填入 API 地址与模型，Key 需自行填写；也可使用第三方中转站",
-                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(
+                    "选择厂商自动填入 API 地址与模型，Key 需自行填写；也可使用第三方中转站",
+                    fontSize = MiuixTheme.textStyles.footnote1.fontSize,
+                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary
+                )
             }
         }
         Spacer(Modifier.height(20.dp))
@@ -293,17 +383,20 @@ private fun OnboardAiPage(onDone: () -> Unit) {
             Column {
                 AiProviderPicker()
                 Spacer(Modifier.height(12.dp))
-                OutlinedTextField(
+                TextField(
                     value = key,
                     onValueChange = { key = it; Settings.aiKey = it },
                     modifier = Modifier.fillMaxWidth(),
-                    label = { Text("API Key") },
-                    visualTransformation = PasswordVisualTransformation(),
-                    singleLine = true
+                    label = "API Key",
+                    singleLine = true,
+                    visualTransformation = PasswordVisualTransformation()
                 )
                 Spacer(Modifier.height(24.dp))
-                Button(onClick = onDone, modifier = Modifier.fillMaxWidth().height(50.dp)) {
-                    Text("开始使用")
+                Button(
+                    onClick = onDone,
+                    modifier = Modifier.fillMaxWidth().height(50.dp)
+                ) {
+                    Text("开始使用", fontSize = MiuixTheme.textStyles.button.fontSize)
                 }
             }
         }

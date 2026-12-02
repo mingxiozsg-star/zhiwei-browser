@@ -521,7 +521,7 @@ private fun handleMenuAction(
             val name = com.java.myapplication.ai.NetdiskResolver.labelOf(t.url)
             val head = if (name.isNotBlank()) "【$name】" else ""
             onAskAi(
-                "$head我想直接从这一页下载文件，跳过要求开会员 / 充值的弹窗。\n" +
+                "${head}我想直接从这一页下载文件，跳过要求开会员 / 充值的弹窗。\n" +
                     "请按这个顺序做：\n" +
                     "1) clear_popups 清掉遮挡的弹窗与遮罩\n" +
                     "2) 如果需要点「下载 / 保存」才出现地址，用 web_links 找到按钮再 web_click\n" +

@@ -50,6 +50,7 @@ import com.java.myapplication.R
 import com.java.myapplication.Settings
 import com.java.myapplication.Shortcut
 import com.java.myapplication.Store
+import com.java.myapplication.ui.miuix.MxCard
 import com.java.myapplication.ui.theme.GlassTone
 import com.java.myapplication.ui.theme.glass
 import kotlinx.coroutines.Dispatchers

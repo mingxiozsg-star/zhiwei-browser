@@ -13,6 +13,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -47,17 +48,18 @@ import com.java.myapplication.Scan
 import com.java.myapplication.ScanHit
 import com.java.myapplication.ScanKind
 import com.java.myapplication.Store
+import com.java.myapplication.ui.miuix.MxCard
+import com.java.myapplication.ui.theme.GlassTone
 import com.journeyapps.barcodescanner.BarcodeCallback
 import com.journeyapps.barcodescanner.BarcodeResult
 import com.journeyapps.barcodescanner.BarcodeView
 import com.journeyapps.barcodescanner.DefaultDecoderFactory
 import kotlinx.coroutines.launch
+import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.overlay.OverlayDialog
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import com.java.myapplication.ui.miuix.MxCard
-import com.java.myapplication.ui.theme.GlassTone
-import androidx.compose.foundation.layout.PaddingValues
 
 /**
  * 扫一扫：相机取景识别二维码 / 条形码，也可以从相册选图识别。
@@ -207,7 +209,7 @@ fun ScanScreen(
                     .clickable(onClick = onClose)
                     .a11yLabel("关闭扫码"),
                 contentAlignment = Alignment.Center
-            ) { Text("✕", color = Color.White, style = MiuixTheme.textStyles.title2) }
+            ) { Icon(MiuixIcons.Regular.Close, null, tint = Color.White, modifier = Modifier.size(24.dp)) }
             Spacer(Modifier.width(6.dp))
             Text("扫一扫", color = Color.White, style = MiuixTheme.textStyles.title2)
             Spacer(Modifier.weight(1f))
@@ -259,7 +261,7 @@ fun ScanScreen(
             Spacer(Modifier.height(10.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 PillButton(
-                    text = "🖼 从相册选图",
+                    text = "从相册选图",
                     filled = false,
                     onClick = { pickImage.launch("image/*") }
                 )

@@ -45,6 +45,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
@@ -53,20 +54,22 @@ import com.java.myapplication.BrowserViewModel
 import com.java.myapplication.Downloader
 import com.java.myapplication.Settings
 import com.java.myapplication.Store
+import com.java.myapplication.ui.miuix.MxCard
 import com.java.myapplication.ui.miuix.MxGroup
 import com.java.myapplication.ui.miuix.MxItem
 import com.java.myapplication.ui.miuix.MxNote
 import com.java.myapplication.ui.miuix.MxSection
 import com.java.myapplication.ui.miuix.MxSwitch
+import com.java.myapplication.ui.theme.GlassTone
 import kotlinx.coroutines.launch
+import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.basic.TopAppBar
+import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.overlay.OverlayDialog
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import com.java.myapplication.ui.miuix.MxCard
-import com.java.myapplication.ui.theme.GlassTone
 
 /**
  * 设置页（Miuix 重写）。
@@ -229,46 +232,46 @@ private fun SettingsRoot(onOpen: (String) -> Unit) {
     Column(Modifier.padding(vertical = 4.dp)) {
         MxSection("基本")
         MxGroup {
-            EntryItem("🚀", "启动与标签页", "启动行为 / 恢复会话 / 默认浏览器") { onOpen("startup") }
-            EntryItem("🎨", "外观", "主题 / 搜索框 / 主页背景") { onOpen("appearance") }
-            EntryItem("🔍", "搜索引擎", "默认引擎 / 搜索建议") { onOpen("search") }
-            EntryItem("⬇️", "下载", "保存位置 / 续传 / 完成动作") { onOpen("downloads") }
+            EntryItem(MiuixIcons.Regular.Home, "启动与标签页", "启动行为 / 恢复会话 / 默认浏览器") { onOpen("startup") }
+            EntryItem(MiuixIcons.Regular.Theme, "外观", "主题 / 搜索框 / 主页背景") { onOpen("appearance") }
+            EntryItem(MiuixIcons.Regular.Search, "搜索引擎", "默认引擎 / 搜索建议") { onOpen("search") }
+            EntryItem(MiuixIcons.Regular.Download, "下载", "保存位置 / 续传 / 完成动作") { onOpen("downloads") }
         }
         MxSection("安全")
         MxGroup {
-            EntryItem("🛡️", "隐私与安全", "追踪保护 / HTTPS-Only / DoH") { onOpen("privacy") }
+            EntryItem(MiuixIcons.Regular.Lock, "隐私与安全", "追踪保护 / HTTPS-Only / DoH") { onOpen("privacy") }
         }
         MxSection("智能")
         MxGroup {
-            EntryItem("🤖", "AI 功能控制", "总开关 / 提供商 / 子功能") { onOpen("ai") }
-            EntryItem("🌐", "语言与输入", "翻译 / 目标语言") { onOpen("language") }
-            EntryItem("♿", "无障碍", "文字缩放 / 强制深色") { onOpen("accessibility") }
+            EntryItem(MiuixIcons.Regular.MindMap, "AI 功能控制", "总开关 / 提供商 / 子功能") { onOpen("ai") }
+            EntryItem(MiuixIcons.Regular.Translate, "语言与输入", "翻译 / 目标语言") { onOpen("language") }
+            EntryItem(MiuixIcons.Regular.Show, "无障碍", "文字缩放 / 强制深色") { onOpen("accessibility") }
         }
         MxSection("扩展")
         MxGroup {
-            EntryItem("🧷", "用户脚本", "Tampermonkey 兼容 / GM_* API") { onOpen("userscripts") }
-            EntryItem("🧩", "插件", "清单化能力单元 / 专属设置") { onOpen("plugins") }
-            EntryItem("🔌", "MCP 服务端", "外部工具接入内置 AI") { onOpen("mcp") }
+            EntryItem(MiuixIcons.Regular.Notes, "用户脚本", "Tampermonkey 兼容 / GM_* API") { onOpen("userscripts") }
+            EntryItem(MiuixIcons.Regular.Layers, "插件", "清单化能力单元 / 专属设置") { onOpen("plugins") }
+            EntryItem(MiuixIcons.Regular.Link, "MCP 服务端", "外部工具接入内置 AI") { onOpen("mcp") }
         }
         MxSection("高级")
         MxGroup {
-            EntryItem("⚙️", "系统与性能", "JavaScript / 桌面模式 / 缓存") { onOpen("system") }
-            EntryItem("🧩", "开源特有项", "广告拦截 / 同步 / 许可证") { onOpen("opensource") }
-            EntryItem("🧪", "开发者功能", "实验性功能（含风险标注）") { onOpen("developer") }
-            EntryItem("ℹ️", "重置与关于", "版本 / 更新 / 重置") { onOpen("about") }
+            EntryItem(MiuixIcons.Regular.Settings, "系统与性能", "JavaScript / 桌面模式 / 缓存") { onOpen("system") }
+            EntryItem(MiuixIcons.Regular.Community, "开源特有项", "广告拦截 / 同步 / 许可证") { onOpen("opensource") }
+            EntryItem(MiuixIcons.Regular.Tune, "开发者功能", "实验性功能（含风险标注）") { onOpen("developer") }
+            EntryItem(MiuixIcons.Regular.Info, "重置与关于", "版本 / 更新 / 重置") { onOpen("about") }
         }
     }
 }
 
-/** 带 emoji 前导的入口项 */
+/** 设置入口项：图标交给 BasicComponent 的 startAction，不再把 emoji 拼进标题 */
 @Composable
 private fun EntryItem(
-    emoji: String,
+    icon: ImageVector,
     title: String,
     summary: String,
     onClick: () -> Unit
 ) {
-    MxItem(title = "$emoji  $title", summary = summary, onClick = onClick)
+    MxItem(title = title, summary = summary, icon = icon, onClick = onClick)
 }
 
 // ================= 二级页面 =================
@@ -462,13 +465,14 @@ private fun TrailingAction(text: String, onClick: () -> Unit) {
     )
 }
 
-/** 尾部箭头 */
+/** 尾部箭头：Miuix 官方 ChevronForward，替掉手绘全角 › */
 @Composable
 private fun ChevronGlyph() {
-    Text(
-        "›",
-        color = MiuixTheme.colorScheme.onSurfaceVariantActions,
-        fontSize = MiuixTheme.textStyles.title3.fontSize
+    Icon(
+        imageVector = MiuixIcons.Regular.ChevronForward,
+        contentDescription = null,
+        tint = MiuixTheme.colorScheme.onSurfaceVariantActions,
+        modifier = Modifier.size(18.dp)
     )
 }
 
@@ -961,10 +965,11 @@ private fun MxChoice(
                             fontSize = MiuixTheme.textStyles.body1.fontSize
                         )
                         if (selected) {
-                            Text(
-                                "✓",
-                                color = MiuixTheme.colorScheme.primary,
-                                fontSize = MiuixTheme.textStyles.body1.fontSize
+                            Icon(
+                                imageVector = MiuixIcons.Regular.Ok,
+                                contentDescription = null,
+                                tint = MiuixTheme.colorScheme.primary,
+                                modifier = Modifier.size(18.dp)
                             )
                         }
                     }

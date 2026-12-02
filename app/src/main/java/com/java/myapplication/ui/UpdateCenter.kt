@@ -56,9 +56,11 @@ import com.java.myapplication.DlTask
 import com.java.myapplication.Downloader
 import com.java.myapplication.UpdateChecker
 import kotlinx.coroutines.launch
+import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.LinearProgressIndicator
 import top.yukonga.miuix.kmp.basic.Surface
 import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
@@ -244,10 +246,11 @@ fun UpdateCenterPage(progress: Float, vm: BrowserViewModel, onBack: (() -> Unit)
                     .graphicsLayer { alpha = ((p - 0.45f) / 0.55f).coerceIn(0f, 1f) },
                 contentAlignment = Alignment.Center
             ) {
-                Text(
-                    "✕",
-                    fontSize = MiuixTheme.textStyles.title3.fontSize,
-                    color = Color.White
+                Icon(
+                    imageVector = MiuixIcons.Regular.Close,
+                    contentDescription = null,
+                    tint = Color.White,
+                    modifier = Modifier.size(22.dp)
                 )
             }
         }

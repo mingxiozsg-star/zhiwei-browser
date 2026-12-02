@@ -33,8 +33,8 @@ android {
         applicationId = "com.java.myapplication"
         minSdk = 24
         targetSdk = 35
-        versionCode = 21
-        versionName = "2.1.1"
+        versionCode = 22
+        versionName = "2.2.0"
         buildConfigField("String", "BUILD_TIME", "\"${SimpleDateFormat("yyyy-MM-dd HH:mm:ss").format(Date())}\"")
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
@@ -95,6 +95,7 @@ implementation(libs.androidx.material.icons)
     implementation(libs.zxing.embedded)
     // Miuix：MIUI / HyperOS 风格组件库（Compose Multiplatform）
     implementation(libs.miuix.ui)
+    implementation(libs.miuix.icons)
     implementation(libs.miuix.preference)
     implementation(libs.navigationevent.compose)
 

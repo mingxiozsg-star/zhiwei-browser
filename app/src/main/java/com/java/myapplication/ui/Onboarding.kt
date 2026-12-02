@@ -42,19 +42,22 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import com.java.myapplication.Settings
+import com.java.myapplication.ui.miuix.MxCard
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.Button
+import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.TextField
+import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.overlay.OverlayDialog
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import com.java.myapplication.ui.miuix.MxCard
 
 private val BrandGradient = Brush.verticalGradient(
     listOf(Color(0xFF3F51B5), Color(0xFF00BCD4))
@@ -221,11 +224,11 @@ fun OnboardingScreen(onDone: () -> Unit) {
             HorizontalPager(state = pagerState, modifier = Modifier.weight(1f)) { page ->
                 when (page) {
                     0 -> OnboardPage(
-                        emoji = "🌐", title = "欢迎使用知微浏览器",
+                        icon = MiuixIcons.Regular.Home, title = "欢迎使用知微浏览器",
                         lines = listOf("简洁高效的浏览体验", "无广告打扰，轻量流畅", "自定义主页与壁纸")
                     )
                     1 -> OnboardPage(
-                        emoji = "🤖", title = "内置 AI 助手",
+                        icon = MiuixIcons.Regular.MindMap, title = "内置 AI 助手",
                         lines = listOf("网页一键总结", "整页翻译，翻页持续生效", "随时与 AI 对话")
                     )
                     else -> OnboardAiPage(onDone)
@@ -265,7 +268,7 @@ fun OnboardingScreen(onDone: () -> Unit) {
 }
 
 @Composable
-private fun OnboardPage(emoji: String, title: String, lines: List<String>) {
+private fun OnboardPage(icon: ImageVector, title: String, lines: List<String>) {
     var show by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { show = true }
 
@@ -302,9 +305,11 @@ private fun OnboardPage(emoji: String, title: String, lines: List<String>) {
                         ))),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text(
-                        emoji,
-                        fontSize = MiuixTheme.textStyles.title1.fontSize * 1.5f
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = null,
+                        tint = MiuixTheme.colorScheme.onPrimary,
+                        modifier = Modifier.size(56.dp)
                     )
                 }
             }
@@ -333,7 +338,7 @@ private fun OnboardPage(emoji: String, title: String, lines: List<String>) {
                         verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)
                     ) {
-                        Text("✦", color = MiuixTheme.colorScheme.primary)
+                        Icon(MiuixIcons.Regular.Ok, null, tint = MiuixTheme.colorScheme.primary, modifier = Modifier.size(16.dp))
                         Spacer(Modifier.width(12.dp))
                         Text(
                             line,
@@ -359,9 +364,11 @@ private fun OnboardAiPage(onDone: () -> Unit) {
     ) {
         AnimatedVisibility(visible = show, enter = fadeIn(tween(500)) + slideInVertically(tween(500)) { it / 3 }) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(
-                    "🔑",
-                    fontSize = MiuixTheme.textStyles.title1.fontSize * 1.6f
+                Icon(
+                    imageVector = MiuixIcons.Regular.Lock,
+                    contentDescription = null,
+                    tint = MiuixTheme.colorScheme.primary,
+                    modifier = Modifier.size(56.dp)
                 )
                 Spacer(Modifier.height(12.dp))
                 Text(

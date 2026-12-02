@@ -35,6 +35,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.input.ImeAction
@@ -47,8 +48,10 @@ import com.java.myapplication.Store
 import com.java.myapplication.Tab
 import com.java.myapplication.ui.miuix.MxCard
 import com.java.myapplication.ui.theme.GlassTone
+import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextField
+import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.overlay.OverlayBottomSheet
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -224,17 +227,17 @@ private fun BottomBarContent(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceEvenly
         ) {
-            BarGlyph("‹", enabled = tab?.canGoBack == true, tint = barTint) {
+            BarGlyph(MiuixIcons.Regular.ChevronBackward, enabled = tab?.canGoBack == true, tint = barTint) {
                 tab?.webView?.goBack()
             }
-            BarGlyph("›", enabled = tab?.canGoForward == true, tint = barTint) {
+            BarGlyph(MiuixIcons.Regular.ChevronForward, enabled = tab?.canGoForward == true, tint = barTint) {
                 tab?.webView?.goForward()
             }
-            BarGlyph("⌂", enabled = true, tint = barTint) {
+            BarGlyph(MiuixIcons.Regular.Home, enabled = true, tint = barTint) {
                 tab?.let { vm.goHome(it) }
             }
-            BarGlyph("☰", enabled = true, tint = barTint, onClick = onMenu)
-            BarGlyph("↻", enabled = tab?.webView != null, tint = barTint) {
+            BarGlyph(MiuixIcons.Regular.More, enabled = true, tint = barTint, onClick = onMenu)
+            BarGlyph(MiuixIcons.Regular.Refresh, enabled = tab?.webView != null, tint = barTint) {
                 tab?.webView?.reload()
             }
         }
@@ -243,7 +246,7 @@ private fun BottomBarContent(
             Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            BarGlyph("‹", enabled = tab.canGoBack, tint = MiuixTheme.colorScheme.onSurface) {
+            BarGlyph(MiuixIcons.Regular.ChevronBackward, enabled = tab.canGoBack, tint = MiuixTheme.colorScheme.onSurface) {
                 tab.webView?.goBack()
             }
             AddressPill(
@@ -251,7 +254,7 @@ private fun BottomBarContent(
                 modifier = Modifier.weight(1f),
                 onNavigate = { input -> vm.homeNavigate(tab, input) }
             )
-            BarGlyph("☰", enabled = true, tint = MiuixTheme.colorScheme.onSurface, onClick = onMenu)
+            BarGlyph(MiuixIcons.Regular.More, enabled = true, tint = MiuixTheme.colorScheme.onSurface, onClick = onMenu)
         }
     }
 }
@@ -259,7 +262,7 @@ private fun BottomBarContent(
 /** 工具栏图标位：统一 52dp 触达区 + 居中字形 */
 @Composable
 private fun BarGlyph(
-    glyph: String,
+    icon: ImageVector,
     enabled: Boolean,
     tint: Color,
     onClick: () -> Unit
@@ -271,10 +274,11 @@ private fun BarGlyph(
             .clickable(enabled = enabled, onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
-        Text(
-            glyph,
-            fontSize = MiuixTheme.textStyles.title2.fontSize,
-            color = if (enabled) tint else tint.copy(alpha = 0.3f)
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = if (enabled) tint else tint.copy(alpha = 0.3f),
+            modifier = Modifier.size(24.dp)
         )
     }
 }
@@ -337,39 +341,39 @@ private fun MenuSheet(
 
             // 宫格项
             val items = buildList {
-                add(Triple("⌂", "回主页", MenuAction.HOME))
-                add(Triple("＋", "新建标签", MenuAction.NEW_TAB))
-                add(Triple("★", "书签", MenuAction.BOOKMARKS))
-                add(Triple("🕘", "历史记录", MenuAction.HISTORY))
-                add(Triple("⬇", "下载", MenuAction.DOWNLOADS))
-                add(Triple("⚙", "设置", MenuAction.SETTINGS))
-                add(Triple("⛶", "扫一扫", MenuAction.SCAN))
+                add(Triple(MiuixIcons.Regular.Home, "回主页", MenuAction.HOME))
+                add(Triple(MiuixIcons.Regular.Add, "新建标签", MenuAction.NEW_TAB))
+                add(Triple(MiuixIcons.Regular.Favorites, "书签", MenuAction.BOOKMARKS))
+                add(Triple(MiuixIcons.Regular.Recent, "历史记录", MenuAction.HISTORY))
+                add(Triple(MiuixIcons.Regular.Download, "下载", MenuAction.DOWNLOADS))
+                add(Triple(MiuixIcons.Regular.Settings, "设置", MenuAction.SETTINGS))
+                add(Triple(MiuixIcons.Regular.Scan, "扫一扫", MenuAction.SCAN))
                 if (tab != null && !tab.isHome) {
                     add(Triple(
-                        if (Store.isBookmarked(tab.url)) "♥" else "♡",
+                        if (Store.isBookmarked(tab.url)) MiuixIcons.Regular.FavoritesFill else MiuixIcons.Regular.Favorites,
                         if (Store.isBookmarked(tab.url)) "取消收藏" else "收藏本页",
                         MenuAction.BOOKMARK
                     ))
-                    add(Triple("↗", "分享", MenuAction.SHARE))
-                    add(Triple("⧉", "复制链接", MenuAction.COPY_LINK))
-                    add(Triple("🔍", "页内查找", MenuAction.FIND))
-                    add(Triple("文", "翻译本页", MenuAction.TRANSLATE))
-                    add(Triple("?", "选中问 AI", MenuAction.ASK_SELECTION))
+                    add(Triple(MiuixIcons.Regular.Share, "分享", MenuAction.SHARE))
+                    add(Triple(MiuixIcons.Regular.Copy, "复制链接", MenuAction.COPY_LINK))
+                    add(Triple(MiuixIcons.Regular.Search, "页内查找", MenuAction.FIND))
+                    add(Triple(MiuixIcons.Regular.Translate, "翻译本页", MenuAction.TRANSLATE))
+                    add(Triple(MiuixIcons.Regular.Answer, "选中问 AI", MenuAction.ASK_SELECTION))
                     add(Triple(
-                        if (Settings.desktopMode) "📱" else "🖥",
+                        if (Settings.desktopMode) MiuixIcons.Regular.Phone else MiuixIcons.Regular.ScreenMirroring,
                         if (Settings.desktopMode) "手机模式" else "桌面模式",
                         MenuAction.DESKTOP
                     ))
-                    add(Triple("＋", "加到主页", MenuAction.ADD_SHORTCUT))
-                    add(Triple("⤓", "网盘直链", MenuAction.NETDISK))
+                    add(Triple(MiuixIcons.Regular.AddCircle, "加到主页", MenuAction.ADD_SHORTCUT))
+                    add(Triple(MiuixIcons.Regular.CloudFill, "网盘直链", MenuAction.NETDISK))
                 }
-                if (!Settings.aiBlocked) add(Triple("✦", "AI 助手", MenuAction.AI))
+                if (!Settings.aiBlocked) add(Triple(MiuixIcons.Regular.MindMap, "AI 助手", MenuAction.AI))
             }
 
             items.chunked(5).forEach { row ->
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                    row.forEach { (glyph, label, action) ->
-                        MenuCell(glyph, label) { onAction(action) }
+                    row.forEach { (icon, label, action) ->
+                        MenuCell(icon, label) { onAction(action) }
                     }
                     repeat(5 - row.size) { Spacer(Modifier.width(64.dp)) }
                 }
@@ -403,7 +407,7 @@ private fun MenuSheet(
 
 /** 宫格单元：圆形底 + 字形 + 标签 */
 @Composable
-private fun MenuCell(glyph: String, label: String, onClick: () -> Unit) {
+private fun MenuCell(icon: ImageVector, label: String, onClick: () -> Unit) {
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier
@@ -417,10 +421,11 @@ private fun MenuCell(glyph: String, label: String, onClick: () -> Unit) {
                 .background(MiuixTheme.colorScheme.secondaryContainer),
             contentAlignment = Alignment.Center
         ) {
-            Text(
-                glyph,
-                fontSize = MiuixTheme.textStyles.title3.fontSize,
-                color = MiuixTheme.colorScheme.primary
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = MiuixTheme.colorScheme.primary,
+                modifier = Modifier.size(24.dp)
             )
         }
         Spacer(Modifier.height(5.dp))
@@ -553,9 +558,12 @@ private fun AddressPill(tab: Tab, modifier: Modifier, onNavigate: (String) -> Un
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Spacer(Modifier.width(12.dp))
-            Text(
-                if (tab.url.startsWith("https://")) "🔒" else "🔍",
-                fontSize = MiuixTheme.textStyles.footnote1.fontSize
+            Icon(
+                imageVector = if (tab.url.startsWith("https://")) MiuixIcons.Regular.Lock
+                else MiuixIcons.Regular.Search,
+                contentDescription = null,
+                tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                modifier = Modifier.size(16.dp)
             )
             Box(Modifier.weight(1f)) {
                 TextField(
@@ -580,10 +588,10 @@ private fun AddressPill(tab: Tab, modifier: Modifier, onNavigate: (String) -> Un
                 )
             }
             // 尾部动作：编辑中清空 / 加载中停止 / 其余刷新
-            val tailGlyph = when {
-                editing && text.isNotEmpty() -> "✕"
-                tab.isLoading -> "✕"
-                else -> "↻"
+            val tailIcon = when {
+                editing && text.isNotEmpty() -> MiuixIcons.Regular.Clear
+                tab.isLoading -> MiuixIcons.Regular.Close
+                else -> MiuixIcons.Regular.Refresh
             }
             val tailAction: () -> Unit = when {
                 editing && text.isNotEmpty() -> ({ text = "" })
@@ -594,10 +602,11 @@ private fun AddressPill(tab: Tab, modifier: Modifier, onNavigate: (String) -> Un
                 Modifier.size(40.dp).clip(CircleShape).clickable(onClick = tailAction),
                 contentAlignment = Alignment.Center
             ) {
-                Text(
-                    tailGlyph,
-                    fontSize = MiuixTheme.textStyles.footnote1.fontSize,
-                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary
+                Icon(
+                    imageVector = tailIcon,
+                    contentDescription = null,
+                    tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                    modifier = Modifier.size(20.dp)
                 )
             }
         }
@@ -634,15 +643,15 @@ private fun FindBar(
             Box(
                 Modifier.size(40.dp).clip(CircleShape).clickable(onClick = onPrev),
                 contentAlignment = Alignment.Center
-            ) { Text("↑", fontSize = MiuixTheme.textStyles.footnote1.fontSize) }
+            ) { Icon(MiuixIcons.Regular.ChevronBackward, null, tint = MiuixTheme.colorScheme.onSurface, modifier = Modifier.size(18.dp)) }
             Box(
                 Modifier.size(40.dp).clip(CircleShape).clickable(onClick = onNext),
                 contentAlignment = Alignment.Center
-            ) { Text("↓", fontSize = MiuixTheme.textStyles.footnote1.fontSize) }
+            ) { Icon(MiuixIcons.Regular.ChevronForward, null, tint = MiuixTheme.colorScheme.onSurface, modifier = Modifier.size(18.dp)) }
             Box(
                 Modifier.size(40.dp).clip(CircleShape).clickable(onClick = onClose),
                 contentAlignment = Alignment.Center
-            ) { Text("✕", fontSize = MiuixTheme.textStyles.footnote1.fontSize) }
+            ) { Icon(MiuixIcons.Regular.Close, null, tint = MiuixTheme.colorScheme.onSurface, modifier = Modifier.size(18.dp)) }
         }
     }
 }
@@ -703,7 +712,7 @@ private fun TabStrip(vm: BrowserViewModel) {
                             .clickable { vm.closeTab(index) },
                         contentAlignment = Alignment.Center
                     ) {
-                        Text("✕", fontSize = MiuixTheme.textStyles.footnote2.fontSize)
+                        Icon(MiuixIcons.Regular.Close, null, tint = MiuixTheme.colorScheme.onSurfaceVariantSummary, modifier = Modifier.size(14.dp))
                     }
                 }
             }
@@ -714,7 +723,7 @@ private fun TabStrip(vm: BrowserViewModel) {
                     .clickable { vm.addTab(context) },
                 contentAlignment = Alignment.Center
             ) {
-                Text("＋", fontSize = MiuixTheme.textStyles.body2.fontSize)
+                Icon(MiuixIcons.Regular.Add, null, tint = MiuixTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
             }
         }
     }
@@ -734,7 +743,7 @@ private fun EmptyHome(onNewTab: () -> Unit) {
         )
         Spacer(Modifier.height(12.dp))
         Text(
-            "＋ 新建标签",
+
             fontSize = MiuixTheme.textStyles.body1.fontSize,
             color = MiuixTheme.colorScheme.primary,
             modifier = Modifier.clickable(onClick = onNewTab)
@@ -749,10 +758,11 @@ private fun ErrorPage(onRetry: () -> Unit) {
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Text(
-            "⚠",
-            fontSize = MiuixTheme.textStyles.title1.fontSize,
-            color = MiuixTheme.colorScheme.error
+        Icon(
+            imageVector = MiuixIcons.Regular.Info,
+            contentDescription = null,
+            tint = MiuixTheme.colorScheme.error,
+            modifier = Modifier.size(40.dp)
         )
         Spacer(Modifier.height(12.dp))
         Text(

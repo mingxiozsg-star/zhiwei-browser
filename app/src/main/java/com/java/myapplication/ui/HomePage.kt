@@ -53,15 +53,17 @@ import com.java.myapplication.Store
 import com.java.myapplication.ui.miuix.MxCard
 import com.java.myapplication.ui.theme.GlassTone
 import com.java.myapplication.ui.theme.glass
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextField
-import top.yukonga.miuix.kmp.overlay.OverlayDialog
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.basic.TextField
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.overlay.OverlayDialog
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /** 主页背景预设（渐变） */
 val homeBgPresets = listOf(
@@ -233,10 +235,11 @@ fun HomePage(
                         .padding(horizontal = 4.dp, vertical = 2.dp)
                 ) {
                     Spacer(Modifier.width(6.dp))
-                    Text(
-                        "🔍",
-                        fontSize = MiuixTheme.textStyles.body1.fontSize,
-                        color = onBg.copy(alpha = 0.8f)
+                    Icon(
+                        imageVector = MiuixIcons.Regular.Search,
+                        contentDescription = null,
+                        tint = onBg.copy(alpha = 0.8f),
+                        modifier = Modifier.size(20.dp)
                     )
                     Box(Modifier.weight(1f)) {
                         TextField(

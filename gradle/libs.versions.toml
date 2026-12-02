@@ -42,7 +42,10 @@ zxing-embedded = { group = "com.journeyapps", name = "zxing-android-embedded", v
 # Miuix KMP 组件库：Android 侧会自动解析到 -android 变体
 miuix-ui = { group = "top.yukonga.miuix.kmp", name = "miuix-ui", version.ref = "miuix" }
 miuix-preference = { group = "top.yukonga.miuix.kmp", name = "miuix-preference", version.ref = "miuix" }
-# 注意：miuix-icons-symbol 从 0.9.5 才开始发布，0.9.4 无此构件，故不引入（图标继续用 material-icons-core）
+# miuix-icons: Miuix 官方图标集（156 个 extended 图标，5 种字重）。
+# 构件名是 miuix-icons（KMP 根），Android 变体由 Gradle 自动解析。
+miuix-icons = { group = "top.yukonga.miuix.kmp", name = "miuix-icons", version.ref = "miuix" }
+# 注意：miuix-icons-symbol 从 0.9.5 才开始发布，0.9.4 无此构件。
 # 注意：miuix-blur / miuix-squircle 未被代码使用，且 blur 的 AndroidManifest 声明 minSdk 33，
 #       引入会将本项目 minSdk 从 24 强抬到 33，故不引入。
 miuix-nav = { group = "top.yukonga.miuix.kmp", name = "miuix-nav", version.ref = "miuix" }

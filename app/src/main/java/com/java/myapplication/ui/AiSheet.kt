@@ -50,11 +50,13 @@ import com.java.myapplication.ui.theme.glass
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
+import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Switch
 import top.yukonga.miuix.kmp.basic.TabRow
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.TextField
+import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 private var chatMsgSeq = 0L
@@ -372,11 +374,11 @@ private fun ChatPane(vm: BrowserViewModel, onOpenSettings: () -> Unit, prefill: 
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
             // 高频切换项改用可点胶囊，避免 TextButton 的固定高度把行拉高
-            ChatToggle(text = if (usePage) "✓ 携带当前页面上下文" else "不携带页面上下文") {
+            ChatToggle(text = if (usePage) "携带当前页面上下文" else "不携带页面上下文", active = usePage) {
                 usePage = !usePage
             }
             Spacer(Modifier.width(6.dp))
-            ChatToggle(text = if (Settings.aiWebTools) "✓ 可操作网页" else "仅聊天") {
+            ChatToggle(text = if (Settings.aiWebTools) "可操作网页" else "仅聊天", active = Settings.aiWebTools) {
                 Settings.aiWebTools = !Settings.aiWebTools
             }
         }
@@ -407,7 +409,7 @@ private fun ChatPane(vm: BrowserViewModel, onOpenSettings: () -> Unit, prefill: 
                 if (m.role == "step") {
                     // 工具执行痕迹：让用户看得见 AI 正在动网页
                     Text(
-                        "🛠 ${m.content}",
+                        m.content,
                         fontSize = MiuixTheme.textStyles.footnote2.fontSize,
                         color = MiuixTheme.colorScheme.primary,
                         modifier = Modifier.padding(start = 4.dp)
@@ -459,7 +461,7 @@ private fun ChatPane(vm: BrowserViewModel, onOpenSettings: () -> Unit, prefill: 
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        (if (att.imageBytes != null) "🖼 " else "📄 ") + att.name +
+                        att.name +
                             (att.text?.let { "（${it.length}字）" } ?: ""),
                         fontSize = MiuixTheme.textStyles.footnote2.fontSize,
                         color = MiuixTheme.colorScheme.onSurface,
@@ -483,10 +485,11 @@ private fun ChatPane(vm: BrowserViewModel, onOpenSettings: () -> Unit, prefill: 
                     .clickable { pickFile.launch("*/*") },
                 contentAlignment = Alignment.Center
             ) {
-                Text(
-                    "📎",
-                    fontSize = MiuixTheme.textStyles.title3.fontSize,
-                    color = MiuixTheme.colorScheme.onSurface
+                Icon(
+                    imageVector = MiuixIcons.Regular.Add,
+                    contentDescription = null,
+                    tint = MiuixTheme.colorScheme.onSurface,
+                    modifier = Modifier.size(22.dp)
                 )
             }
             Spacer(Modifier.width(6.dp))
@@ -580,7 +583,7 @@ private fun ChatPane(vm: BrowserViewModel, onOpenSettings: () -> Unit, prefill: 
 
 /** 小号可点胶囊：用于对话面板里的开关项与常用问法，避免按钮把行高撑大 */
 @Composable
-private fun ChatToggle(text: String, onClick: () -> Unit) {
+private fun ChatToggle(text: String, active: Boolean = false, onClick: () -> Unit) {
     MxCard(
         modifier = Modifier.height(34.dp),
         cornerRadius = 17.dp,
@@ -592,6 +595,14 @@ private fun ChatToggle(text: String, onClick: () -> Unit) {
             Modifier.fillMaxSize().clickable(onClick = onClick),
             verticalAlignment = Alignment.CenterVertically
         ) {
+            if (active) {
+                Icon(
+                    imageVector = MiuixIcons.Regular.Ok,
+                    contentDescription = null,
+                    tint = MiuixTheme.colorScheme.primary,
+                    modifier = Modifier.padding(end = 4.dp).size(14.dp)
+                )
+            }
             Text(
                 text,
                 fontSize = MiuixTheme.textStyles.footnote2.fontSize,

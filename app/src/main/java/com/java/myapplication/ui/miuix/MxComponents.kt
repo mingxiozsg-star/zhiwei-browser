@@ -6,11 +6,13 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.java.myapplication.ui.theme.GlassTone
@@ -18,9 +20,12 @@ import com.java.myapplication.ui.theme.LocalDarkTheme
 import com.java.myapplication.ui.theme.glass
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.Card
+import top.yukonga.miuix.kmp.basic.HorizontalDivider
+import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Switch
 import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
@@ -52,17 +57,35 @@ fun MxSection(title: String) {
  *
  * 这里**不开玻璃**。设置页有 31 处 `MxGroup { }`，若每处都自绘玻璃，整页都在
  * 反光，观感就是"玻璃到处乱窜"。内容区交给 Miuix 原生材质即可。
+ *
+ * 紧凑性靠两点（对齐参考应用）：
+ * 1. `insideMargin = PaddingValues(0.dp)` —— 卡片自己不加内边距，行高由
+ *    BasicComponent 的 InsideMargin(16dp) 单独控制，不会卡片 + 行双重内缩；
+ * 2. 行间夹一条 HorizontalDivider —— 有分隔线时各行会贴得更紧，视觉是一张
+ *    列表而不是一堆独立小块。
  */
 @Composable
 fun MxGroup(
-    content: @Composable () -> Unit,
+    content: @Composable ColumnScope.() -> Unit,
 ) {
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 4.dp),
+            .padding(horizontal = 16.dp, vertical = 3.dp),
         cornerRadius = 16.dp,
-        content = { content() }
+        insideMargin = PaddingValues(0.dp),
+    ) {
+        content()
+    }
+}
+
+/** 分组内的行间分隔线：左侧留出图标位置，与 Miuix 列表一致 */
+@Composable
+fun MxDivider() {
+    HorizontalDivider(
+        modifier = Modifier.padding(start = 16.dp, end = 16.dp),
+        thickness = 0.5.dp,
+        color = MiuixTheme.colorScheme.dividerLine
     )
 }
 
@@ -71,6 +94,7 @@ fun MxGroup(
 fun MxItem(
     title: String,
     summary: String? = null,
+    icon: ImageVector? = null,
     onClick: (() -> Unit)? = null,
     endContent: (@Composable () -> Unit)? = null,
 ) {
@@ -78,18 +102,30 @@ fun MxItem(
         title = title,
         summary = summary,
         modifier = Modifier.fillMaxWidth(),
-        onClick = onClick,
+        // 图标走 BasicComponent 原生 startAction：由组件自己留位、对齐、跟 title
+        // 基线，不再把 emoji 拼进 title 字符串（那是"左边空一大片"的老毛病）。
+        startAction = icon?.let {
+            {
+                Icon(
+                    imageVector = it,
+                    contentDescription = null,
+                    tint = MiuixTheme.colorScheme.onSurfaceVariantActions,
+                    modifier = Modifier.padding(end = 12.dp).size(22.dp)
+                )
+            }
+        },
         endActions = when {
             endContent != null -> {
                 { endContent() }
             }
             onClick != null -> {
                 {
-                    Text(
-                        text = "›",
-                        color = MiuixTheme.colorScheme.onSurfaceVariantActions,
-                        fontSize = MiuixTheme.textStyles.title3.fontSize,
-                        modifier = Modifier.padding(start = 8.dp)
+                    // 箭头用 Miuix 官方 ChevronForward，替掉原来的全角 ›
+                    Icon(
+                        imageVector = MiuixIcons.Regular.ChevronForward,
+                        contentDescription = null,
+                        tint = MiuixTheme.colorScheme.onSurfaceVariantActions,
+                        modifier = Modifier.padding(start = 6.dp).size(18.dp)
                     )
                 }
             }

@@ -158,6 +158,20 @@ fun BrowserScreen(
                 )
             }
 
+            // ---------- 顶部地址栏（浏览态）----------
+            // 地址从底栏移到顶部：底栏留给工具按钮，地址在手指够不到的上方也更符合"查看"而非"操作"。
+            if (!isHomeTab && tab != null) {
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    AddressPill(
+                        tab = tab,
+                        modifier = Modifier.weight(1f),
+                        onNavigate = { input -> vm.homeNavigate(tab, input) }
+                    )
+                }
+            }
             // ---------- 内容区 ----------
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 if (tab == null) {
@@ -193,7 +207,8 @@ fun BrowserScreen(
                     tab = tab,
                     vm = vm,
                     barTint = barTint,
-                    onMenu = { menuOpen = true }
+                    onMenu = { menuOpen = true },
+                    onOpenAi = onOpenAi
                 )
             } else {
                 MxCard(
@@ -207,7 +222,8 @@ fun BrowserScreen(
                         tab = tab,
                         vm = vm,
                         barTint = barTint,
-                        onMenu = { menuOpen = true }
+                        onMenu = { menuOpen = true },
+                        onOpenAi = onOpenAi
                     )
                 }
             }
@@ -239,13 +255,14 @@ fun BrowserScreen(
     }
 }
 
-/** 底部工具栏内容：主页 5 键 / 浏览 3 段（后退 + 地址 + 菜单） */
+/** 底部工具栏内容：主页 5 键 / 浏览 4 键（后退 + 前进 + AI + 菜单） */
 @Composable
 private fun BottomBarContent(
     tab: Tab?,
     vm: BrowserViewModel,
     barTint: Color,
-    onMenu: () -> Unit
+    onMenu: () -> Unit,
+    onOpenAi: () -> Unit
 ) {
     if (tab?.isHome != false) {
         Row(
@@ -263,9 +280,9 @@ private fun BottomBarContent(
                 tab?.let { vm.goHome(it) }
             }
             BarGlyph(MiuixIcons.Regular.More, enabled = true, tint = barTint, onClick = onMenu)
-            BarGlyph(MiuixIcons.Regular.Refresh, enabled = tab?.webView != null, tint = barTint) {
-                tab?.webView?.reload()
-            }
+            // 刷新换成了 AI：主页上刷新本来就没意义（本来就是主页），AI 才是这里要的入口。
+            // 刷新挪到九宫格菜单里，功能不丢。
+            BarGlyph(MiuixIcons.Regular.MindMap, enabled = true, tint = barTint, onClick = onOpenAi)
         }
     } else {
         Row(
@@ -275,11 +292,12 @@ private fun BottomBarContent(
             BarGlyph(MiuixIcons.Regular.ChevronBackward, enabled = tab.canGoBack, tint = MiuixTheme.colorScheme.onSurface) {
                 tab.webView?.goBack()
             }
-            AddressPill(
-                tab = tab,
-                modifier = Modifier.weight(1f),
-                onNavigate = { input -> vm.homeNavigate(tab, input) }
-            )
+            BarGlyph(MiuixIcons.Regular.ChevronForward, enabled = tab.canGoForward, tint = MiuixTheme.colorScheme.onSurface) {
+                tab.webView?.goForward()
+            }
+            // 地址栏已经上移到顶部，这里居中留白，工具栏保持在底部更好按
+            Spacer(Modifier.weight(1f))
+            BarGlyph(MiuixIcons.Regular.MindMap, enabled = true, tint = MiuixTheme.colorScheme.onSurface, onClick = onOpenAi)
             BarGlyph(MiuixIcons.Regular.More, enabled = true, tint = MiuixTheme.colorScheme.onSurface, onClick = onMenu)
         }
     }
@@ -314,6 +332,8 @@ private fun BarGlyph(
 private enum class MenuAction {
     HOME, NEW_TAB, BOOKMARK, BOOKMARKS, HISTORY, ADD_SHORTCUT,
     FIND, TRANSLATE, DESKTOP, SHARE, COPY_LINK, AI, ASK_SELECTION, SCAN, SETTINGS, DOWNLOADS,
+    /** 刷新：底栏让位给 AI 后，刷新从这里进 */
+    RELOAD,
     /** 网盘直链：清遮挡 + 挖直链，结果交给 AI 面板继续处理 */
     NETDISK
 }
@@ -374,6 +394,7 @@ private fun MenuSheet(
                 add(Triple(MiuixIcons.Regular.Download, "下载", MenuAction.DOWNLOADS))
                 add(Triple(MiuixIcons.Regular.SettingsGlyph, "设置", MenuAction.SETTINGS))
                 add(Triple(MiuixIcons.Regular.Scan, "扫一扫", MenuAction.SCAN))
+                add(Triple(MiuixIcons.Regular.Refresh, "刷新本页", MenuAction.RELOAD))
                 if (tab != null && !tab.isHome) {
                     add(Triple(
                         if (Store.isBookmarked(tab.url)) MiuixIcons.Regular.FavoritesFill else MiuixIcons.Regular.Favorites,
@@ -500,6 +521,7 @@ private fun handleMenuAction(
 ) {
     when (action) {
         MenuAction.HOME -> tab?.let { vm.goHome(it) }
+        MenuAction.RELOAD -> tab?.webView?.reload()
         MenuAction.NEW_TAB -> vm.addTab(context)
         MenuAction.BOOKMARK -> tab?.let { Store.toggleBookmark(it.title, it.url) }
         MenuAction.BOOKMARKS -> onOpenBookmarks()

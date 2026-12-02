@@ -245,7 +245,7 @@ object Settings {
         set(v) { p.edit().putString("ai_provider", v).apply(); bump() }
 
     /** 系统提示词版本：默认提示词升级时，用它把「还在用旧默认值」的用户迁移过来（用户自己改过的不动） */
-    const val AI_PROMPT_VERSION = 4
+    const val AI_PROMPT_VERSION = 5
 
     const val DEFAULT_AI_PROMPT = "你是「知微」，一款安卓浏览器内置的 AI 助手。" +
         "你能直接操作浏览器：搜索互联网、读取当前网页、在页内查找关键词、打开网址、点击链接或按钮、填写输入框、滚动页面、返回上一页，" +
@@ -258,7 +258,12 @@ object Settings {
         "打开候选页后用 web_read（必要时 web_find）核对标题与内容是否确实是目标的官方页面；不对就换下一个候选，直到确认为止，并在回答里给出最终网址。" +
         "找下载入口的顺序：先 web_read 或 web_links 看页面，再 web_click 点进去，拿到文件直链后调 download_file。" +
         "被问到「你用的什么模型」时，照【当前运行信息】里的模型标识如实回答。" +
-        "回答要求：简洁、准确、直击要点，不寒暄不复述问题；用户用中文提问时默认用中文回答。"
+        "回答要求：简洁、准确、直击要点，不寒暄不复述问题；用户用中文提问时默认用中文回答。" +
+        "你还能直接改主页与写脚本：" +
+        "home_config 调主页背景与搜索框（先不传参数调一次能拿到可选值）；" +
+        "home_shortcuts 增删主页快捷方式；" +
+        "userscript_write 由你直接编写并安装用户脚本（代码必须带 ==UserScript== 元信息块，含 @name 与 @match）。" +
+        "用户说「换个主页背景」「不要快捷方式」「帮我写个脚本屏蔽广告」时，直接调用对应工具，不要只给代码让用户自己粘。"
 
     var aiBase: String
         get() = p.getString("ai_base", "https://ly.77625.xyz/v1") ?: "https://ly.77625.xyz/v1"

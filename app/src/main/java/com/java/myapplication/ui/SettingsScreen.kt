@@ -99,7 +99,11 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
  * - 弹窗从 Material3 AlertDialog 换成 Miuix OverlayDialog，视觉统一。
  */
 @Composable
-fun SettingsScreen(vm: BrowserViewModel, onBack: () -> Unit) {
+fun SettingsScreen(
+    vm: BrowserViewModel,
+    onBack: () -> Unit,
+    onAskAi: () -> Unit = {}
+) {
     var stack by remember { mutableStateOf(listOf("root")) }
     var pageDir by remember { mutableIntStateOf(1) }
     val page = stack.last()
@@ -195,7 +199,7 @@ fun SettingsScreen(vm: BrowserViewModel, onBack: () -> Unit) {
                         when (target) {
                             "root" -> SettingsRoot { push(it) }
                             "startup" -> StartupPage()
-                            "appearance" -> AppearancePage { push("shortcuts") }
+                            "appearance" -> AppearancePage(onManageShortcuts = { push("shortcuts") }, onAskAiHome = onAskAi)
                             "search" -> SearchPage()
                             "privacy" -> PrivacyPage(vm)
                             "ai" -> AiControlPage()
@@ -206,7 +210,7 @@ fun SettingsScreen(vm: BrowserViewModel, onBack: () -> Unit) {
                             "opensource" -> OpenSourcePage()
                             "developer" -> DeveloperPage()
                             "shortcuts" -> ShortcutsPage()
-                            "userscripts" -> UserscriptsPage()
+                            "userscripts" -> UserscriptsPage(onAskAi = onAskAi)
                             "plugins" -> PluginsPage()
                             "mcp" -> McpPage()
                             "about" -> AboutPage(
@@ -365,7 +369,7 @@ private fun SearchPage() {
 }
 
 @Composable
-private fun AppearancePage(onManageShortcuts: () -> Unit) {
+private fun AppearancePage(onManageShortcuts: () -> Unit, onAskAiHome: () -> Unit = {}) {
     Settings.version.intValue
     MxGroup {
         MxChoice(
@@ -476,6 +480,12 @@ private fun AppearancePage(onManageShortcuts: () -> Unit) {
             }
         )
         MxItem("管理主页快捷方式", onClick = onManageShortcuts)
+        MxItem(
+            "用 AI 定制主页",
+            "直接告诉 Agent 你要什么样的主页，它会自己改",
+            icon = MiuixIcons.Regular.MindMap,
+            onClick = onAskAiHome
+        )
     }
 }
 

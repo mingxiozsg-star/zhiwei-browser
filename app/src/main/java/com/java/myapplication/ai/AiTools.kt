@@ -26,6 +26,11 @@ object AiTools {
     const val CLEAR_POPUPS = "clear_popups"
     /** 用户脚本 & 插件 & MCP 相关 */
     const val SCRIPT_RUN = "userscript_run"
+    /** 主页自定义 */
+    const val HOME_CONFIG = "home_config"
+    const val HOME_SHORTCUTS = "home_shortcuts"
+    /** 由 AI 自己编写并安装用户脚本 */
+    const val SCRIPT_WRITE = "userscript_write"
 
     private fun prop(type: String, desc: String) = JSONObject().put("type", type).put("description", desc)
 
@@ -171,6 +176,43 @@ object AiTools {
                 emptyList()
             )
         )
+        .put(
+            fn(
+                HOME_CONFIG,
+                "配置浏览器主页外观：背景预设、搜索框形状、是否显示快捷方式。用户说「换个主页背景 / 不要快捷方式」时用它。" +
+                    "不传任何参数时返回当前配置与可选值。",
+                JSONObject()
+                    .put("bg_index", prop("integer", "背景预设索引，0 起；可先不传参数查看列表"))
+                    .put("search_style", prop("integer", "搜索框形状：0 胶囊 / 1 圆角 / 2 矩形"))
+                    .put("show_shortcuts", prop("boolean", "是否在主页显示快捷方式宫格")),
+                emptyList()
+            )
+        )
+        .put(
+            fn(
+                HOME_SHORTCUTS,
+                "管理主页快捷方式（宫格图标）：列出、添加、删除。" +
+                    "用户说「把某某网站放到主页」或「删一下这个快捷方式」时用它。",
+                JSONObject()
+                    .put("action", prop("string", "list / add / remove，默认 list"))
+                    .put("name", prop("string", "add 时的名称，remove 时用来匹配名称"))
+                    .put("url", prop("string", "add 时的网址")),
+                emptyList()
+            )
+        )
+        .put(
+            fn(
+                SCRIPT_WRITE,
+                "由你（AI）直接编写一段用户脚本并安装到浏览器里。用户说「帮我写个脚本屏蔽广告 / 自动展开评论」时用它。" +
+                    "代码必须包含 Tampermonkey 格式的 ==UserScript== 元信息块（至少 @name 与 @match）。" +
+                    "安装后需要用户刷新页面才生效。",
+                JSONObject()
+                    .put("code", prop("string", "完整脚本源码，含 ==UserScript== 元信息块"))
+                    .put("name", prop("string", "可选：回退名称（元信息里没写 @name 时用）"))
+                    .put("run_now", prop("boolean", "是否立即当前页面重载使其生效，默认 false")),
+                listOf("code")
+            )
+        )
         .also { arr -> appendMcpTools(arr) }
 
     /** 把已连接的 MCP 工具追加进来；没连接就什么也不加 */
@@ -208,6 +250,13 @@ object AiTools {
         PAGE_DIRECT_LINKS -> "列出直链"
         CLEAR_POPUPS -> "清理弹窗遮罩"
         SCRIPT_RUN -> if (args.optString("name").isBlank()) "查看可用脚本" else "运行「" + args.optString("name").take(24) + "」"
+        HOME_CONFIG -> "调整主页外观"
+        HOME_SHORTCUTS -> when (args.optString("action", "list")) {
+            "add" -> "添加快捷方式「" + args.optString("name").take(20) + "」"
+            "remove" -> "删除快捷方式「" + args.optString("name").take(20) + "」"
+            else -> "查看快捷方式"
+        }
+        SCRIPT_WRITE -> "编写并安装用户脚本"
         else -> if (name.startsWith("mcp__")) "调用 " + name.removePrefix("mcp__").replace("__", " / ") else name
     }
 }

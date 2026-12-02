@@ -8,41 +8,44 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.staticCompositionLocalOf
 
+/**
+ * Material3 色板 —— 与 Miuix 默认色板对齐（系统蓝 + 中性灰）。
+ *
+ * 只覆写实际用到的槽位，其余走 Material3 默认值，避免再引入第三套颜色。
+ * 深色模式使用中性灰（#1A1A1A / #242424），不是以前的偏蓝板岩色。
+ */
 private val DarkColorScheme = darkColorScheme(
-    primary = Indigo300,
-    onPrimary = Slate950,
-    primaryContainer = Indigo700,
-    onPrimaryContainer = Indigo100,
-    secondary = Teal400,
-    onSecondary = Slate950,
-    secondaryContainer = Slate800,
-    onSecondaryContainer = Teal400,
-    tertiary = Pink400,
-    background = Slate950,
-    onBackground = Slate100,
-    surface = Slate900,
-    onSurface = Slate100,
-    surfaceVariant = Slate800,
-    onSurfaceVariant = Slate200,
-    outline = Slate700
+    primary = BrandBlueDark,
+    onPrimary = Neutral1000,
+    primaryContainer = BrandBlue,
+    onPrimaryContainer = Neutral0,
+    secondary = Neutral400,
+    onSecondary = Neutral1000,
+    background = DarkBg,
+    onBackground = DarkOnSurface,
+    surface = DarkSurface,
+    onSurface = DarkOnSurface,
+    surfaceVariant = DarkContainer,
+    onSurfaceVariant = DarkOnSurfaceDim,
+    outline = DarkDivider,
+    error = BrandRed
 )
 
 private val LightColorScheme = lightColorScheme(
-    primary = Indigo500,
-    onPrimary = Slate50,
-    primaryContainer = Indigo100,
-    onPrimaryContainer = Indigo700,
-    secondary = Teal400,
-    secondaryContainer = Slate100,
-    onSecondaryContainer = Slate800,
-    tertiary = Pink400,
-    background = Slate50,
-    onBackground = Slate900,
-    surface = Slate50,
-    onSurface = Slate900,
-    surfaceVariant = Slate100,
-    onSurfaceVariant = Slate700,
-    outline = Slate200
+    primary = BrandBlue,
+    onPrimary = Neutral0,
+    primaryContainer = BrandBlueContainer,
+    onPrimaryContainer = BrandBlue,
+    secondary = Neutral600,
+    onSecondary = Neutral0,
+    background = Neutral0,
+    onBackground = Neutral1000,
+    surface = Neutral0,
+    onSurface = Neutral1000,
+    surfaceVariant = Neutral50,
+    onSurfaceVariant = Neutral700,
+    outline = Neutral300,
+    error = BrandRed
 )
 
 /**
@@ -53,7 +56,7 @@ private val LightColorScheme = lightColorScheme(
  * 漏传的地方就退回亮色，于是同一屏里出现两种材质。
  *
  * 这里用 CompositionLocal 统一注入，组件内部直接取，不再依赖调用方传参。
- * 默认 false（亮色）：万一有组件在 Theme 之外渲染，也不会崩。
+ * 默认跟随系统。
  */
 val LocalDarkTheme = staticCompositionLocalOf { false }
 
@@ -66,8 +69,8 @@ fun MyApplicationTheme(
         colorScheme = if (darkTheme) DarkColorScheme else LightColorScheme,
         typography = Typography,
         content = {
-            // 内层再包一层 Miuix 主题：两套设计系统的 CompositionLocal 互不干扰，
-            // 这样迁移中的界面可以混用 Material3 与 Miuix 组件而不串色。
+            // 内层再包一层 Miuix 主题：两套设计系统的 CompositionLocal 互不干扰。
+            // 两层现在使用同一套中性色，混用组件也不会串色。
             CompositionLocalProvider(LocalDarkTheme provides darkTheme) {
                 ZhiweiMiuixTheme(darkTheme = darkTheme, content = content)
             }

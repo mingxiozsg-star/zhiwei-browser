@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
@@ -58,7 +59,9 @@ import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.extended.Add
+import top.yukonga.miuix.kmp.icon.extended.ChevronBackward
 import top.yukonga.miuix.kmp.icon.extended.Ok
+import top.yukonga.miuix.kmp.icon.extended.Settings as SettingsGlyph
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 private var chatMsgSeq = 0L
@@ -74,59 +77,78 @@ fun AiSheet(
     prefill: String? = null,
 ) {
     var selectedTab by remember { mutableIntStateOf(initialTab) }
-    val tabTitles = listOf("总结", "翻译", "对话")
+    val tabTitles = listOf("总结", "翻译", "Agent")
 
-    // 自绘底部面板（不用 ModalBottomSheet）：整块悬浮在输入法之上，输入框高度固定、不被键盘拉伸
-    val panelShape = RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp)
-    val dark = LocalDarkTheme.current
-    Box(Modifier.fillMaxSize()) {
-        Box(
+    // 全屏页面（不再是底部面板）：满屏不透明底 + 顶部 Agent 标题栏。
+    // 之前是 560dp 高的玻璃面板，Agent 对话只有半屏可用，工具调用轨迹一长就顶到顶。
+    Column(
+        Modifier
+            .fillMaxSize()
+            .background(MiuixTheme.colorScheme.background)
+            .imePadding()
+    ) {
+        // ---------- 顶部：只为 Agent ----------
+        Row(
             Modifier
-                .fillMaxSize()
-                .background(Color.Black.copy(alpha = 0.32f))
-                .clickable(
-                    interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
-                    indication = null,
-                    onClick = onDismiss
-                )
-        )
-        // 面板本体：走液态玻璃，不再用不透明的 Surface(surface)。
-        // 原先暗色下 colorScheme.surface = Slate950(#0E1014)，等于一块纯黑板子，
-        // 这是「有些地方是纯黑色」最明显的一处。
-        Column(
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
                 .fillMaxWidth()
-                .imePadding()
-                .heightIn(max = 560.dp)
-                .glass(GlassTone.Thick, dark, panelShape),
+                .statusBarsPadding()
+                .padding(start = 8.dp, end = 16.dp, top = 8.dp, bottom = 8.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Column(
+            Box(
                 Modifier
-                    .fillMaxWidth()
-                    .padding(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 12.dp)
+                    .size(40.dp)
+                    .clip(CircleShape)
+                    .clickable(onClick = onDismiss),
+                contentAlignment = Alignment.Center
             ) {
-                Box(Modifier.fillMaxWidth().padding(bottom = 8.dp), contentAlignment = Alignment.Center) {
-                    Box(
-                        Modifier
-                            .width(36.dp)
-                            .height(4.dp)
-                            .clip(RoundedCornerShape(2.dp))
-                            .background(MiuixTheme.colorScheme.onSurfaceVariantSummary.copy(alpha = 0.3f))
-                    )
-                }
-                TabRow(
-                    tabs = tabTitles,
-                    selectedTabIndex = selectedTab,
-                    onTabSelected = { selectedTab = it }
+                Icon(
+                    imageVector = MiuixIcons.Regular.ChevronBackward,
+                    contentDescription = "返回",
+                    tint = MiuixTheme.colorScheme.onSurface,
+                    modifier = Modifier.size(22.dp)
                 )
-                Spacer(Modifier.height(12.dp))
-                when (selectedTab) {
-                    0 -> SummaryPane(vm, onOpenSettings)
-                    1 -> TranslatePane(vm)
-                    2 -> ChatPane(vm, onOpenSettings, prefill)
-                }
-                Spacer(Modifier.height(8.dp))
+            }
+            Spacer(Modifier.width(4.dp))
+            Column(Modifier.weight(1f)) {
+                Text(
+                    "知微 Agent",
+                    fontSize = MiuixTheme.textStyles.title3.fontSize,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MiuixTheme.colorScheme.onSurface
+                )
+                Text(
+                    "可直接操作浏览器与页面",
+                    fontSize = MiuixTheme.textStyles.footnote1.fontSize,
+                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary
+                )
+            }
+            Box(
+                Modifier
+                    .size(40.dp)
+                    .clip(CircleShape)
+                    .clickable(onClick = onOpenSettings),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = MiuixIcons.Regular.SettingsGlyph,
+                    contentDescription = "设置",
+                    tint = MiuixTheme.colorScheme.onSurfaceVariantActions,
+                    modifier = Modifier.size(20.dp)
+                )
+            }
+        }
+        TabRow(
+            tabs = tabTitles,
+            selectedTabIndex = selectedTab,
+            onTabSelected = { selectedTab = it }
+        )
+        Spacer(Modifier.height(8.dp))
+        Box(Modifier.weight(1f).fillMaxWidth()) {
+            when (selectedTab) {
+                0 -> SummaryPane(vm, onOpenSettings)
+                1 -> TranslatePane(vm)
+                2 -> ChatPane(vm, onOpenSettings, prefill)
             }
         }
     }

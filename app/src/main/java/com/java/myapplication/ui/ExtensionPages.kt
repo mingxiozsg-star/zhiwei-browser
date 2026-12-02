@@ -34,6 +34,7 @@ import com.java.myapplication.mcp.McpClient
 import com.java.myapplication.mcp.McpServer
 import com.java.myapplication.mcp.McpStore
 import com.java.myapplication.plugin.PluginStore
+import com.java.myapplication.ui.miuix.MxCard
 import com.java.myapplication.ui.miuix.MxGroup
 import com.java.myapplication.ui.miuix.MxItem
 import com.java.myapplication.ui.miuix.MxNote
@@ -45,9 +46,10 @@ import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.Switch
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextField
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.extended.MindMap
 import top.yukonga.miuix.kmp.overlay.OverlayDialog
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import com.java.myapplication.ui.miuix.MxCard
 
 /**
  * 扩展管理页：用户脚本 / 插件 / MCP 三个二级页（Miuix 重写）。
@@ -60,7 +62,7 @@ import com.java.myapplication.ui.miuix.MxCard
 // ================= 用户脚本 =================
 
 @Composable
-fun UserscriptsPage() {
+fun UserscriptsPage(onAskAi: () -> Unit = {}) {
     val context = LocalContext.current
     Settings.version.intValue
     ScriptStore.version.intValue
@@ -88,6 +90,15 @@ fun UserscriptsPage() {
         pending = if (s == null) "安装失败：缺少 ==UserScript== 元数据块" else "已安装：${s.name}"
     }
 
+    MxSection("AI 写脚本")
+    MxGroup {
+        MxItem(
+            "告诉 AI 你要什么效果",
+            summary = "它会自己写完并直接安装，例：屏蔽广告、自动展开评论",
+            icon = MiuixIcons.Regular.MindMap,
+            onClick = onAskAi
+        )
+    }
     MxSection("总开关")
     MxGroup {
         MxSwitch(

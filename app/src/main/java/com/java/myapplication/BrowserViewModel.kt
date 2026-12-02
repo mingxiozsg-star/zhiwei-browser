@@ -883,6 +883,16 @@ class BrowserViewModel : ViewModel() {
      * AI 工具执行入口。每个分支都返回一句人能看懂的结论，模型据此决定下一步。
      * 工具的名字与参数定义见 ai/AiTools.kt。
      */
+    /** 主页背景预设的数量（给 AI 工具做越界保护） */
+    private fun homeBgPresetsLastIndex(): Int =
+        (com.java.myapplication.ui.homeBgPresets.size - 1).coerceAtLeast(0)
+
+    /** 主页背景预设名称，给 AI 看的可选列表 */
+    private fun homeBgPresetNames(): List<String> = listOf(
+        "默认（跟随深色模式）", "深灰", "蜜桃汽水", "浅蓝",
+        "樱花", "抹茶", "暗夜", "深海", "星云紫"
+    ).take(com.java.myapplication.ui.homeBgPresets.size)
+
     suspend fun aiTool(name: String, args: JSONObject): String {
         val tab = current ?: return "没有可操作的标签页"
         // MCP 工具：mcp__<serverId>__<toolName>
@@ -1225,6 +1235,78 @@ class BrowserViewModel : ViewModel() {
                 }
             }
             AiTools.SCRIPT_RUN -> runScriptCommand(tab, args.optString("name"))
+            AiTools.HOME_CONFIG -> {
+                val idx = args.opt("bg_index")
+                val style = args.opt("search_style")
+                val showSc = args.opt("show_shortcuts")
+                var changed = false
+                if (idx != null) {
+                    val v = args.optInt("bg_index", Settings.homeBg)
+                    Settings.homeBg = v.coerceIn(0, homeBgPresetsLastIndex())
+                    changed = true
+                }
+                if (style != null) { Settings.searchBoxStyle = args.optInt("search_style", 0); changed = true }
+                if (showSc != null) { Settings.homeShowShortcuts = args.optBoolean("show_shortcuts", true); changed = true }
+                buildString {
+                    if (changed) append("已更新主页配置。
+")
+                    append("当前：背景预设 ").append(Settings.homeBg)
+                    append("，搜索框 ").append(Settings.searchBoxStyle)
+                    append("，快捷方式 ").append(if (Settings.homeShowShortcuts) "开" else "关").append("
+")
+                    append("可选背景预设：
+")
+                    homeBgPresetNames().forEachIndexed { i, n ->
+                        append(i).append(". ").append(n)
+                        if (i == Settings.homeBg) append("（当前）")
+                        append("
+")
+                    }
+                    append("搜索框：0 胶囊 / 1 圆角 / 2 矩形")
+                }
+            }
+            AiTools.HOME_SHORTCUTS -> {
+                val action = args.optString("action", "list").ifBlank { "list" }
+                when (action) {
+                    "add" -> {
+                        var u = args.optString("url").trim()
+                        if (u.startsWith("//")) u = "https:$u"
+                        if (!u.startsWith("http")) return "添加失败：需要 http/https 网址（收到「$u」）"
+                        val nm = args.optString("name").trim().ifBlank { u }
+                        Store.addShortcut(nm, u)
+                        "已添加到主页：$nm"
+                    }
+                    "remove" -> {
+                        val nm = args.optString("name").trim()
+                        val hit = Store.shortcuts.firstOrNull {
+                            it.name.equals(nm, true) || it.url.equals(args.optString("url").trim(), true)
+                        } ?: return "删除失败：没找到名为「$nm」的快捷方式"
+                        Store.removeShortcut(hit)
+                        "已删除快捷方式：${hit.name}"
+                    }
+                    else -> buildString {
+                        if (Store.shortcuts.isEmpty()) append("主页目前没有快捷方式。")
+                        else {
+                            append("主页共 ${Store.shortcuts.size} 个快捷方式：
+")
+                            Store.shortcuts.forEachIndexed { i, sc ->
+                                append(i + 1).append(". ").append(sc.name).append(" — ").append(sc.url).append("
+")
+                            }
+                        }
+                    }
+                }
+            }
+            AiTools.SCRIPT_WRITE -> {
+                val code = args.optString("code")
+                if (code.isBlank()) return "写脚本失败：代码为空"
+                val fallback = args.optString("name").ifBlank { "AI 生成脚本" }
+                val installed = com.java.myapplication.userscript.ScriptStore.install(code, fallback)
+                    ?: return "安装失败：脚本元信息块解析不了（需要 ==UserScript== ... ==/UserScript==）"
+                if (args.optBoolean("run_now", false)) tab.webView?.reload()
+                "已安装用户脚本「${installed.name}」，匹配 ${installed.matchHint}" +
+                    (if (args.optBoolean("run_now", false)) "，已重载当前页面" else "，刷新页面后生效")
+            }
 
             AiTools.CLEAR_POPUPS -> {
                 awaitPage(tab, 3000)

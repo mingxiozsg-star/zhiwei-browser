@@ -52,6 +52,7 @@ import com.java.myapplication.Shortcut
 import com.java.myapplication.Store
 import com.java.myapplication.ui.miuix.MxCard
 import com.java.myapplication.ui.theme.GlassTone
+import com.java.myapplication.ui.theme.LocalDarkTheme
 import com.java.myapplication.ui.theme.glass
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -67,8 +68,10 @@ import top.yukonga.miuix.kmp.overlay.OverlayDialog
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /** 主页背景预设（渐变） */
+/** 主页背景预设（渐变）。索引 0 是默认：亮色浅灰 / 深色深灰 */
 val homeBgPresets = listOf(
-    listOf(Color(0xFFF5F7FA), Color(0xFFC3CFE2)),           // 晨雾
+    listOf(Color(0xFFF2F2F7), Color(0xFFE5E5EA)),           // 默认（浅灰，跟随深色模式自动变深灰）
+    listOf(Color(0xFF1C1C1E), Color(0xFF2C2C2E)),           // 深灰（暗色系列默认）
     listOf(Color(0xFFFFF1EB), Color(0xFFACE0F9)),           // 蜜桃汽水
     listOf(Color(0xFFE0EAFC), Color(0xFFCFDEF3)),           // 浅蓝
     listOf(Color(0xFFFCE4EC), Color(0xFFF8BBD0)),           // 樱花
@@ -163,9 +166,18 @@ fun HomePage(
     var showAddDialog by remember { mutableStateOf(false) }
     var deleteTarget by remember { mutableStateOf<Shortcut?>(null) }
 
-    val bg = homeBgPresets.getOrElse(Settings.homeBg) { homeBgPresets[0] }
+    // 跟随系统深色模式：深色下无论选的是哪个预设，默认都走深灰，不再强行用亮色渐变
+    val systemDark = LocalDarkTheme.current
+    val picked = homeBgPresets.getOrElse(Settings.homeBg) { homeBgPresets[0] }
+    val bg = when {
+        // 有壁纸：背景由壁纸提供，渐变不参与
+        wallpaper != null || hasVideoBg -> picked
+        // 深色模式：默认用深灰（预设索引 1）
+        systemDark -> homeBgPresets[1]
+        else -> picked
+    }
     val hasWallpaper = wallpaper != null || hasVideoBg
-    val dark = if (hasWallpaper) true else bg.first().luminance() < 0.4f
+    val dark = hasWallpaper || systemDark || bg.first().luminance() < 0.4f
     val onBg = if (dark) Color(0xFFF2F2F7) else Color(0xFF1C1B21)
 
     val boxShape = when (Settings.searchBoxStyle) {

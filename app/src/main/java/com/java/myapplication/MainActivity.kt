@@ -193,7 +193,12 @@ class MainActivity : ComponentActivity() {
                         navDir = 1
                         screen = "browser"
                     }
-                    "settings" -> SettingsScreen(vm) { navDir = -1; screen = "browser" }
+                    "settings" -> SettingsScreen(
+                        vm = vm,
+                        onBack = { navDir = -1; screen = "browser" },
+                        // 从设置里叫起 Agent：关掉设置页、回到浏览器并打开 AI 面板
+                        onAskAi = { navDir = -1; screen = "browser"; aiTab = 2; aiPrefill = null; aiOpen = true }
+                    )
                     "bookmarks" -> BookmarksScreen(
                         onBack = { navDir = -1; screen = "browser" },
                         onOpen = { url -> vm.openUrl(this@MainActivity, url); navDir = -1; screen = "browser" }

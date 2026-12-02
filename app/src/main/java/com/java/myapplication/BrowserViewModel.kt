@@ -1245,24 +1245,27 @@ class BrowserViewModel : ViewModel() {
                     Settings.homeBg = v.coerceIn(0, homeBgPresetsLastIndex())
                     changed = true
                 }
-                if (style != null) { Settings.searchBoxStyle = args.optInt("search_style", 0); changed = true }
-                if (showSc != null) { Settings.homeShowShortcuts = args.optBoolean("show_shortcuts", true); changed = true }
+                if (style != null) {
+                    Settings.searchBoxStyle = args.optInt("search_style", 0)
+                    changed = true
+                }
+                if (showSc != null) {
+                    Settings.homeShowShortcuts = args.optBoolean("show_shortcuts", true)
+                    changed = true
+                }
                 buildString {
-                    if (changed) append("已更新主页配置。
-")
+                    if (changed) append("已更新主页配置。\n")
                     append("当前：背景预设 ").append(Settings.homeBg)
                     append("，搜索框 ").append(Settings.searchBoxStyle)
-                    append("，快捷方式 ").append(if (Settings.homeShowShortcuts) "开" else "关").append("
-")
-                    append("可选背景预设：
-")
+                    append("，快捷方式 ")
+                        .append(if (Settings.homeShowShortcuts) "开" else "关").append("\n")
+                    append("可选背景预设：\n")
                     homeBgPresetNames().forEachIndexed { i, n ->
                         append(i).append(". ").append(n)
                         if (i == Settings.homeBg) append("（当前）")
-                        append("
-")
+                        append("\n")
                     }
-                    append("搜索框：0 胶囊 / 1 圆角 / 2 矩形")
+                    append("搜索框样式：0 胶囊 / 1 圆角 / 2 矩形")
                 }
             }
             AiTools.HOME_SHORTCUTS -> {
@@ -1287,11 +1290,9 @@ class BrowserViewModel : ViewModel() {
                     else -> buildString {
                         if (Store.shortcuts.isEmpty()) append("主页目前没有快捷方式。")
                         else {
-                            append("主页共 ${Store.shortcuts.size} 个快捷方式：
-")
+                            append("主页共 ${Store.shortcuts.size} 个快捷方式：\n")
                             Store.shortcuts.forEachIndexed { i, sc ->
-                                append(i + 1).append(". ").append(sc.name).append(" — ").append(sc.url).append("
-")
+                                append(i + 1).append(". ").append(sc.name).append(" — ").append(sc.url).append("\n")
                             }
                         }
                     }

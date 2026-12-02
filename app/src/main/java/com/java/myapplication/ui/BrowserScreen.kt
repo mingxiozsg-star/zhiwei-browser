@@ -171,6 +171,7 @@ fun BrowserScreen(
                     modifier = Modifier.fillMaxWidth(),
                     cornerRadius = 0.dp,
                     insideMargin = PaddingValues(0.dp),
+                    glass = true,
                     tone = GlassTone.Thick
                 ) {
                     BottomBarContent(
@@ -547,6 +548,7 @@ private fun AddressPill(tab: Tab, modifier: Modifier, onNavigate: (String) -> Un
         modifier = modifier.padding(horizontal = 4.dp),
         cornerRadius = 22.dp,
         insideMargin = PaddingValues(horizontal = 2.dp, vertical = 0.dp),
+        glass = true,
         tone = GlassTone.Thick
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -616,6 +618,7 @@ private fun FindBar(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp),
         cornerRadius = 18.dp,
         insideMargin = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
+        glass = true,
         tone = GlassTone.Regular
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -681,6 +684,7 @@ private fun TabStrip(vm: BrowserViewModel) {
                     .clickable { vm.currentIndex = index },
                 cornerRadius = 16.dp,
                 insideMargin = PaddingValues(start = 12.dp, end = 2.dp, top = 4.dp, bottom = 4.dp),
+                glass = true,
                 tone = if (selected) GlassTone.Thick else GlassTone.Thin,
                 tint = if (selected) MiuixTheme.colorScheme.primary else null
             ) {

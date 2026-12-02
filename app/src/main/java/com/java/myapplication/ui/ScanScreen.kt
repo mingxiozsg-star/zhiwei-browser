@@ -295,7 +295,6 @@ fun ScanScreen(
                                 },
                             cornerRadius = 14.dp,
                             insideMargin = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
-                            tone = GlassTone.Regular
                         ) {
                             Text(
                                 s.text.take(18),
@@ -330,6 +329,7 @@ private fun PillButton(
             .clickable(onClick = onClick),
         cornerRadius = 22.dp,
         insideMargin = PaddingValues(horizontal = 18.dp, vertical = 0.dp),
+        glass = true,
         tone = if (filled) GlassTone.Overlay else GlassTone.Regular
     ) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {

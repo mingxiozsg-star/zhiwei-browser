@@ -51,7 +51,6 @@ import top.yukonga.miuix.kmp.basic.TopAppBar
 import top.yukonga.miuix.kmp.overlay.OverlayBottomSheet
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import com.java.myapplication.ui.miuix.MxCard
-import com.java.myapplication.ui.theme.GlassTone
 
 fun humanSize(bytes: Long): String {
     if (bytes <= 0) return "—"
@@ -413,7 +412,6 @@ private fun SheetAction(text: String, danger: Boolean = false, onClick: () -> Un
             .combinedClickable(onClick = onClick, onLongClick = onClick),
         cornerRadius = 14.dp,
         insideMargin = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
-        tone = GlassTone.Regular
     ) {
         Text(
             text,
@@ -451,7 +449,6 @@ fun DownloadTaskCard(task: DlTask, context: android.content.Context, compact: Bo
             .padding(horizontal = if (compact) 0.dp else 14.dp),
         cornerRadius = 18.dp,
         insideMargin = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
-        tone = GlassTone.Regular
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {

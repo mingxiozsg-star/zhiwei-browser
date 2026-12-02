@@ -284,6 +284,7 @@ private fun InfoPane(
             modifier = Modifier.padding(28.dp),
             cornerRadius = 18.dp,
             insideMargin = PaddingValues(20.dp),
+            glass = true,
             tone = GlassTone.Thick
         ) {
             Text(

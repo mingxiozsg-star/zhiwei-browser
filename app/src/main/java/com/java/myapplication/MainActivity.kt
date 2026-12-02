@@ -17,6 +17,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -28,6 +29,7 @@ import androidx.compose.ui.Modifier
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.launch
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 import com.java.myapplication.ui.AiSheet
 import com.java.myapplication.ui.BookmarksScreen
 import com.java.myapplication.ui.BrowserScreen
@@ -160,10 +162,9 @@ class MainActivity : ComponentActivity() {
                 ) {
                     // 根容器必须有背景：之前只有 fillMaxSize，没有背景时窗口默认底色
                     // 是纯黑，任何没有自绘背景的页面（设置、下载、扩展页…）都会整片发黑。
-                    // 这里铺一层统一的 AppBackdrop（深蓝黑 + 品牌色光斑），
-                    // 既是"不再纯黑"，也让上层玻璃面板有东西可透。
-                    Box(Modifier.fillMaxSize()) {
-                        com.java.myapplication.ui.theme.AppBackdrop(dark = dark)
+                    // 这里只铺 Miuix 官方背景色，不加任何自造的光斑/渐变 ——
+                    // 之前铺品牌色光斑会让底色透进每一页，观感上就是"哪儿都有它"。
+                    Box(Modifier.fillMaxSize().background(MiuixTheme.colorScheme.background)) {
                         Box(Modifier.fillMaxSize()) {
                 AnimatedContent(
                     targetState = screen,

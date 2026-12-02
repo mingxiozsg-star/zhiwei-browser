@@ -58,6 +58,7 @@ fun PageCueHost(
                 modifier = Modifier.fillMaxWidth().padding(12.dp).a11yLive(),
                 cornerRadius = 18.dp,
                 insideMargin = PaddingValues(16.dp),
+                glass = true,
                 tone = GlassTone.Thick
             ) {
                 Text(cue.title, style = MiuixTheme.textStyles.title3)

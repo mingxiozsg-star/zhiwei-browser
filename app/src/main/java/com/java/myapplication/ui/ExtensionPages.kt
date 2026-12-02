@@ -48,7 +48,6 @@ import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.overlay.OverlayDialog
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import com.java.myapplication.ui.miuix.MxCard
-import com.java.myapplication.ui.theme.GlassTone
 
 /**
  * 扩展管理页：用户脚本 / 插件 / MCP 三个二级页（Miuix 重写）。
@@ -530,7 +529,6 @@ private fun ExtensionCard(
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 4.dp),
         insideMargin = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
-        tone = GlassTone.Regular
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
@@ -582,7 +580,6 @@ private fun MxSmallButton(text: String, onClick: () -> Unit) {
             .height(34.dp)
             .clickable(onClick = onClick),
         insideMargin = PaddingValues(0.dp),
-        tone = GlassTone.Thin
     ) {
         Box(
             Modifier.fillMaxWidth().height(34.dp),

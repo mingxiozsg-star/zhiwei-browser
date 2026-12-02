@@ -55,7 +55,6 @@ import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.overlay.OverlayDialog
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import com.java.myapplication.ui.miuix.MxCard
-import com.java.myapplication.ui.theme.GlassTone
 
 private val BrandGradient = Brush.verticalGradient(
     listOf(Color(0xFF3F51B5), Color(0xFF00BCD4))
@@ -132,7 +131,6 @@ fun AiProviderPicker() {
             modifier = Modifier.fillMaxWidth(),
             cornerRadius = 12.dp,
             insideMargin = PaddingValues(0.dp),
-            tone = GlassTone.Regular
         ) {
             Row(
                 Modifier
@@ -330,7 +328,6 @@ private fun OnboardPage(emoji: String, title: String, lines: List<String>) {
                     modifier = Modifier.fillMaxWidth().padding(vertical = 5.dp),
                     cornerRadius = 14.dp,
                     insideMargin = PaddingValues(0.dp),
-                    tone = GlassTone.Regular
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,

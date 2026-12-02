@@ -421,6 +421,7 @@ private fun ChatPane(vm: BrowserViewModel, onOpenSettings: () -> Unit, prefill: 
                         MxCard(
                             modifier = Modifier.widthIn(max = 300.dp),
                             cornerRadius = 12.dp,
+                            glass = true,
                             tone = if (isUser) GlassTone.Thick else GlassTone.Regular,
                             tint = if (isUser) MiuixTheme.colorScheme.primary else null
                         ) {
@@ -453,6 +454,7 @@ private fun ChatPane(vm: BrowserViewModel, onOpenSettings: () -> Unit, prefill: 
                 modifier = Modifier.fillMaxWidth(),
                 cornerRadius = 10.dp,
                 insideMargin = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                glass = true,
                 tone = GlassTone.Thin
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -583,6 +585,7 @@ private fun ChatToggle(text: String, onClick: () -> Unit) {
         modifier = Modifier.height(34.dp),
         cornerRadius = 17.dp,
         insideMargin = PaddingValues(horizontal = 12.dp),
+        glass = true,
         tone = GlassTone.Thin
     ) {
         Row(

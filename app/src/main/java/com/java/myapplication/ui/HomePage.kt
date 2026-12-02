@@ -306,7 +306,6 @@ fun HomePage(
                             .clickable { onOpenUrl(url) },
                         cornerRadius = 14.dp,
                         insideMargin = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
-                        tone = if (hasWallpaper) GlassTone.Thick else GlassTone.Regular
                     ) {
                         Text(
                             title,
@@ -326,17 +325,16 @@ fun HomePage(
                 }
             }
 
-            // ---------- 快捷方式（整块毛玻璃面板） ----------
+            // ---------- 快捷方式（原生卡片，不再铺玻璃） ----------
             if (Settings.homeShowShortcuts) {
                 item { Spacer(Modifier.height(34.dp)) }
                 val shortcuts = Store.shortcuts.toList()
                 val rows = (shortcuts + null).chunked(4) // 末尾 null = 添加按钮
                 item {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .glass(GlassTone.Regular, dark, RoundedCornerShape(26.dp))
-                            .padding(vertical = 18.dp, horizontal = 6.dp)
+                    MxCard(
+                        modifier = Modifier.fillMaxWidth(),
+                        cornerRadius = 26.dp,
+                        insideMargin = PaddingValues(vertical = 18.dp, horizontal = 6.dp)
                     ) {
                         rows.forEach { row ->
                             Row(

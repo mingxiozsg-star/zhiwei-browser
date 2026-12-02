@@ -1025,6 +1025,7 @@ internal fun MxDialogButton(
             .clickable(enabled = enabled, onClick = onClick),
         insideMargin = PaddingValues(0.dp),
         cornerRadius = 22.dp,
+        glass = true,
         tone = if (filled) GlassTone.Thick else GlassTone.Regular,
         tint = if (filled && enabled) MiuixTheme.colorScheme.primary else null
     ) {

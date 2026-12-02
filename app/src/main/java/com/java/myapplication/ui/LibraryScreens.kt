@@ -28,7 +28,6 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import com.java.myapplication.ui.miuix.MxCard
-import com.java.myapplication.ui.theme.GlassTone
 
 /**
  * 书签 / 历史记录（Miuix 重写）。
@@ -85,7 +84,6 @@ private fun LibraryRow(
         insideMargin = androidx.compose.foundation.layout.PaddingValues(
             horizontal = 16.dp, vertical = 12.dp
         ),
-        tone = GlassTone.Regular
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {

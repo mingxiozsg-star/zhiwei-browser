@@ -17,6 +17,7 @@ import com.java.myapplication.ui.theme.GlassTone
 import com.java.myapplication.ui.theme.LocalDarkTheme
 import com.java.myapplication.ui.theme.glass
 import top.yukonga.miuix.kmp.basic.BasicComponent
+import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Switch
 import top.yukonga.miuix.kmp.basic.Text
@@ -33,8 +34,8 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
  *    「左边空着一大片，右边那一堆字挤成一块」的直接原因。
  *    现在标题走 BasicComponent 原生的 title/summary 参数，布局由组件自己排。
  *
- * 2. **分组卡片改用液态玻璃**。原先 Card 用 surfaceContainer 实心色，
- *    暗色下就是一块纯黑；现在统一走 GlassTone.Regular。
+ * 2. **分组卡片走 Miuix 原生 Card**。不再自绘玻璃 —— 设置页有 31 处分组，
+ *    每处都涂玻璃会让整页反光，玻璃只保留给真正的浮层。
  */
 
 /** 分组小标题 */
@@ -47,27 +48,22 @@ fun MxSection(title: String) {
 }
 
 /**
- * 玻璃分组容器：一组设置项共用一张玻璃卡。
+ * 设置分组容器：一组设置项共用一张 Miuix 原生 Card。
  *
- * 不用 Miuix Card（它的 squircleSurface 只支持实心色），改为自绘液态玻璃，
- * 让暗色下也能透出背景层次。
- *
- * 明暗从 LocalDarkTheme 自动读取 —— SettingsScreen 里有 31 处 `MxGroup { }`
- * 调用，逐个改签名不现实，也让调用方重新承担"必须记得传对"的责任。
+ * 这里**不开玻璃**。设置页有 31 处 `MxGroup { }`，若每处都自绘玻璃，整页都在
+ * 反光，观感就是"玻璃到处乱窜"。内容区交给 Miuix 原生材质即可。
  */
 @Composable
 fun MxGroup(
     content: @Composable () -> Unit,
 ) {
-    val dark = LocalDarkTheme.current
-    Column(
+    Card(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 4.dp)
-            .glass(GlassTone.Regular, dark)
-    ) {
-        content()
-    }
+            .padding(horizontal = 16.dp, vertical = 4.dp),
+        cornerRadius = 16.dp,
+        content = { content() }
+    )
 }
 
 /** 可点击的设置项：左标题 + 可选摘要，右侧箭头 / 自定义尾部 */
@@ -171,30 +167,41 @@ fun MxCardNote(text: String) {
 }
 
 /**
- * 液态玻璃卡片：**全项目所有卡片都该走这里，不要再直接用 Miuix `Card`**。
+ * 卡片：**默认走 Miuix 原生材质**，只有真正的浮层才开玻璃。
  *
- * 为什么必须替换：Miuix `Card` 内部是 `squircleSurface(color = colors.color)`，
- * 只能画实心色。默认色 `surfaceContainer` 在暗色下是 `Slate900`、亮色下是纯白，
- * 盖在玻璃背景上就是一块不透明的板子 —— 这就是「旧材质残留、割裂感」的来源。
- * 之前 12 个页面、20 处 `Card` 各写各的实心色，没有一处透出背景。
+ * 早先的版本把所有卡片都涂成了玻璃，结果玻璃满屏乱窜、列表和设置页全在反光，
+ * 这是错的。参考应用的做法是：内容区一律用 Miuix 原生 Card（surfaceContainer
+ * 实心），玻璃只给「浮在内容之上」的元素用 —— 底栏、地址栏、底部面板、对话框。
  *
- * 这里保留 `insideMargin` / `cornerRadius` 两个参数名，行为与原 `Card` 一致，
- * 调用点只需把 `Card(` 换成 `MxCard(`、删掉 `colors = ...` 即可。
+ * 所以这里的 [glass] 默认 false：
+ *   - 列表项 / 设置分组 / 书签 / 下载项  → 保持默认（原生材质，不透明、稳）
+ *   - 悬浮条 / 弹层 / 搜索框            → 显式 `glass = true`
  *
- * 明暗自动从 [LocalDarkTheme] 读取，调用方不必传。
- *
- * @param tone 玻璃厚度。普通内容卡用 Regular；浮在内容之上、需要强可读性的用 Thick。
- * @param tint 可选的品牌色倾向（如选中态）。传 null 走中性玻璃。
+ * @param glass 是否使用液态玻璃。默认 false，不要随手打开。
+ * @param tone 玻璃厚度，仅 [glass] 为 true 时生效。
+ * @param tint 可选的品牌色倾向（选中态等），仅 [glass] 为 true 时生效。
  */
 @Composable
 fun MxCard(
     modifier: Modifier = Modifier,
     cornerRadius: Dp = 16.dp,
     insideMargin: PaddingValues = PaddingValues(0.dp),
+    glass: Boolean = false,
     tone: GlassTone = GlassTone.Regular,
     tint: Color? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    if (!glass) {
+        // 原生卡片：材质交给 Miuix，与系统观感一致
+        Card(
+            modifier = modifier,
+            cornerRadius = cornerRadius,
+            insideMargin = insideMargin,
+            content = content
+        )
+        return
+    }
+
     val dark = LocalDarkTheme.current
     val shape = RoundedCornerShape(cornerRadius)
     Column(

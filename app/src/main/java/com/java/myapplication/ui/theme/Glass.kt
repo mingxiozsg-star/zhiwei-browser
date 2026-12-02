@@ -2,10 +2,7 @@ package com.java.myapplication.ui.theme
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
@@ -149,57 +146,4 @@ fun Modifier.glass(
             )
         )
         .border(1.dp, spec.border, shape)
-}
-
-/** 玻璃容器：Modifier.glass + 内容 */
-@Composable
-fun GlassBox(
-    tone: GlassTone,
-    dark: Boolean,
-    modifier: Modifier = Modifier,
-    shape: Shape = RoundedCornerShape(20.dp),
-    content: @Composable () -> Unit,
-) {
-    Box(
-        modifier = modifier.glass(tone, dark, shape),
-        content = { content() }
-    )
-}
-
-/**
- * 页面级背景：避免"整片纯黑 / 整片死白"。
- *
- * 暗色＝深蓝黑 + 两枚极淡品牌色光斑（左上靛蓝、右下青绿）；
- * 亮色＝近白 + 同样光斑。玻璃面板盖上去才有东西可透。
- */
-@Composable
-fun AppBackdrop(dark: Boolean, modifier: Modifier = Modifier) {
-    val base = if (dark) Color(0xFF0B0D12) else Color(0xFFF7F8FC)
-    val glowA = if (dark) Indigo500.copy(alpha = 0.20f) else Indigo300.copy(alpha = 0.30f)
-    val glowB = if (dark) Teal400.copy(alpha = 0.10f) else Teal400.copy(alpha = 0.16f)
-
-    Box(modifier = modifier.fillMaxSize().background(base)) {
-        Box(
-            Modifier
-                .fillMaxSize()
-                .background(
-                    Brush.radialGradient(
-                        colors = listOf(glowA, Color.Transparent),
-                        center = androidx.compose.ui.geometry.Offset(0f, 0f),
-                        radius = 1500f
-                    )
-                )
-        )
-        Box(
-            Modifier
-                .fillMaxSize()
-                .background(
-                    Brush.radialGradient(
-                        colors = listOf(glowB, Color.Transparent),
-                        center = androidx.compose.ui.geometry.Offset(2200f, 3400f),
-                        radius = 1700f
-                    )
-                )
-        )
-    }
 }

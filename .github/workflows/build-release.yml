@@ -69,8 +69,13 @@ jobs:
           SHA=$(sha256sum "$APK" | awk '{print $1}')
           APKSIGNER=$(find "$ANDROID_SDK_ROOT/build-tools" -name apksigner -type f | sort -V | tail -1)
           CERT=$("$APKSIGNER" verify --print-certs "$APK" | grep -m1 'SHA-256 digest' | awk '{print $NF}')
+          # 版本号取 build.gradle.kts 的真值，避免从分支构建时写成 ref_name（会是 main）
+          VN=$(grep -m1 'versionName' app/build.gradle.kts | sed 's/.*"\(.*\)".*/\1/')
+          VC=$(grep -m1 'versionCode' app/build.gradle.kts | sed 's/[^0-9]//g')
           {
-            echo "versionName=${{ github.ref_name }}"
+            echo "versionName=$VN"
+            echo "versionCode=$VC"
+            echo "ref=${{ github.ref_name }}"
             echo "commit=${GITHUB_SHA}"
             echo "sha256=$SHA"
             echo "cert_sha256=$CERT"

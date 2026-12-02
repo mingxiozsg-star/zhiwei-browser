@@ -769,7 +769,7 @@ private fun EmptyHome(onNewTab: () -> Unit) {
         )
         Spacer(Modifier.height(12.dp))
         Text(
-
+            "新建标签",
             fontSize = MiuixTheme.textStyles.body1.fontSize,
             color = MiuixTheme.colorScheme.primary,
             modifier = Modifier.clickable(onClick = onNewTab)

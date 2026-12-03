@@ -1,32 +1,44 @@
 package com.java.myapplication.ui.theme
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import top.yukonga.miuix.kmp.blur.LayerBackdrop
+import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
+import top.yukonga.miuix.kmp.glass.glassPanel
+import top.yukonga.miuix.kmp.glass.glassPress
+import top.yukonga.miuix.kmp.material.GlassShape
+import top.yukonga.miuix.kmp.material.GlassStyles
+import top.yukonga.miuix.kmp.theme.MiuixTheme
+import androidx.compose.foundation.interaction.MutableInteractionSource
 
 /**
- * 液态玻璃材质（Liquid Glass）。
+ * 液态玻璃材质（Liquid Glass）—— **直接用组件库官方的 miuix-glass**。
  *
- * 为什么不直接用 miuix-blur：那个构件的 AndroidManifest 声明 minSdk=33，
- * 引入会把本项目最低支持从 24 强抬到 33，等于砍掉一大批设备。这里用
- * Compose 自带能力复刻同样的结构，不增加依赖、不抬 minSdk。
+ * 历史：这里曾经是一套自造的仿玻璃（多层半透明渐变 + 顶部高光 + 1dp 描边，
+ * 共 149 行）。那套东西没有任何动效，也不会真正模糊背后的内容，
+ * 只是个「看起来像玻璃的色块」。
  *
- * 一层玻璃 = 三层叠加（从下往上）：
- *   1. 底色    半透明填充 + 顶部更亮的竖向渐变，决定"玻璃有多厚"
- *   2. 高光    顶部白色微渐变，模拟玻璃受光面，是"像玻璃"的关键
- *   3. 描边    1dp 半透明白边，勾出玻璃边缘
+ * 现在全部改为官方 miuix-glass：
+ *  - 背后内容由 [rememberLayerBackdrop] + [Modifier.layerBackdrop] 抓成快照，
+ *    [Modifier.glassPanel] 对快照做**真实的模糊与折射**（走 AGSL 运行时着色器）；
+ *  - 材质参数用官方 [GlassStyles]（Thin / Regular / Bold 对应不同厚度）；
+ *  - 按键反馈用官方 [Modifier.glassPress]（按下去有回弹缩放）；
+ *  - 设备不支持运行时着色器（Android < 13）时，glassPanel 自动走 fallback
+ *    实心填充，不会崩。
  *
- * 全项目所有面板 / 卡片 / 输入框都从这一层取材质，避免各页面各写一套
- * 半透明色值，那正是材质割裂的来源。
+ * 保留 [GlassTone] 枚举只是为了不改调用方：它现在映射到官方 GlassStyles 的三档厚度。
  */
 
-/** 玻璃强度档位 */
+/** 玻璃强度档位（映射到官方 GlassStyles） */
 enum class GlassTone {
     /** 最薄：输入框、搜索框 */
     Thin,
@@ -41,109 +53,96 @@ enum class GlassTone {
     Overlay,
 }
 
-/** 一套玻璃参数。所有字段已按明暗算好，渲染时直接用。 */
-data class GlassSpec(
-    /** 主填充色（已含 alpha） */
-    val fill: Color,
-    /** 顶部受光渐变起点色（已含 alpha） */
-    val topFill: Color,
-    /** 高光强度 */
-    val highlight: Float,
-    /** 描边色（已含 alpha） */
-    val border: Color,
-)
-
-/**
- * 按档位生成玻璃参数。
- *
- * 暗色刻意不用纯黑：用带蓝调的深板岩半透明，让面板能透出背后的壁纸/内容。
- * 纯黑会把背景"吃掉"，就是「有些地方是纯黑色」的成因。
- */
-fun glassSpec(tone: GlassTone, dark: Boolean): GlassSpec {
-    // 暗色底：带蓝调的深板岩，不是纯黑
-    val darkBase = Color(0xFF161A24)
-    // 亮色底：白
-    val lightBase = Color(0xFFFFFFFF)
-
-    val fillAlpha: Float
-    val topAlpha: Float
-    val highlight: Float
-    val borderAlpha: Float
-
-    when (tone) {
-        GlassTone.Thin -> {
-            fillAlpha = if (dark) 0.18f else 0.34f
-            topAlpha = if (dark) 0.28f else 0.56f
-            highlight = 0.10f
-            borderAlpha = if (dark) 0.10f else 0.24f
-        }
-        GlassTone.Regular -> {
-            fillAlpha = if (dark) 0.28f else 0.48f
-            topAlpha = if (dark) 0.40f else 0.70f
-            highlight = 0.14f
-            borderAlpha = if (dark) 0.14f else 0.32f
-        }
-        GlassTone.Thick -> {
-            fillAlpha = if (dark) 0.40f else 0.64f
-            topAlpha = if (dark) 0.54f else 0.82f
-            highlight = 0.18f
-            borderAlpha = if (dark) 0.18f else 0.40f
-        }
-        GlassTone.Overlay -> {
-            fillAlpha = if (dark) 0.54f else 0.76f
-            topAlpha = if (dark) 0.68f else 0.94f
-            highlight = 0.20f
-            borderAlpha = if (dark) 0.22f else 0.46f
-        }
-    }
-
-    val base = if (dark) darkBase else lightBase
-    return GlassSpec(
-        fill = base.copy(alpha = fillAlpha),
-        topFill = Color.White.copy(alpha = topAlpha),
-        highlight = highlight,
-        border = Color.White.copy(alpha = borderAlpha),
-    )
+/** 按档位和明暗选官方 GlassStyle */
+private fun styleFor(tone: GlassTone, dark: Boolean) = when (tone) {
+    GlassTone.Thin ->
+        if (dark) GlassStyles.CommonSmallThin else GlassStyles.CommonSmallThin
+    GlassTone.Regular ->
+        if (dark) GlassStyles.CommonMediumRegularDark else GlassStyles.CommonMediumRegularLowLight
+    GlassTone.Thick ->
+        if (dark) GlassStyles.CommonMediumBoldDark else GlassStyles.CommonMediumBoldLight
+    GlassTone.Overlay ->
+        if (dark) GlassStyles.CommonMediumBoldDark else GlassStyles.CommonMediumBoldLight
 }
 
 /**
- * 给任意容器套上液态玻璃材质。
+ * 给任意容器套上官方液态玻璃。
  *
- * 用法：`Modifier.glass(GlassTone.Regular, dark)`，内部已 clip，调用方不必再 clip。
- *
- * 关于模糊：这里**刻意不做 RenderEffect 真模糊**。
- *
- * 原因是 Compose 的 `graphicsLayer { renderEffect = blur }` 模糊的是
- * 「这个图层自身的渲染结果」，不是「图层背后的内容」。如果把它挂在卡片
- * Modifier 上，卡片里的所有文字会被一起模糊掉 —— 设置页几十行文字会全部发虚，
- * 这是个比材质不统一更严重的问题。
- *
- * 真正"透出背后并模糊"需要抓背景快照（Haze 那类方案，或 miuix-blur），
- * 而 miuix-blur 的 minSdk 是 33。所以这里走的是业界更常见的仿玻璃路线：
- * 多层半透明 + 顶部高光 + 1dp 描边。视觉上足够"玻璃"，且零性能开销、
- * 不影响任何文字清晰度。
+ * [backdrop] 来自 [rememberGlassBackdrop]；传 null 时自动降级为玻璃面板的
+ * fallback 填充（纯色 surfaceContainer），不会出现「透明到看不见」。
  */
+@Composable
 fun Modifier.glass(
     tone: GlassTone,
     dark: Boolean,
     shape: Shape = RoundedCornerShape(20.dp),
+    backdrop: LayerBackdrop? = null,
 ): Modifier {
-    val spec = glassSpec(tone, dark)
-    return this
-        .clip(shape)
-        .background(
-            Brush.verticalGradient(
-                0f to spec.topFill,
-                0.42f to spec.fill,
-                1f to spec.fill
+    val glassShape = remember(shape) {
+        // RoundedCornerShape 的四个属性本身就是 CornerSize，可直接喂给 GlassShape
+        (shape as? RoundedCornerShape)?.let {
+            GlassShape(
+                topStart = it.topStart,
+                topEnd = it.topEnd,
+                bottomEnd = it.bottomEnd,
+                bottomStart = it.bottomStart,
+                smoothing = 0.6f,
             )
-        )
-        .background(
-            Brush.verticalGradient(
-                0f to Color.White.copy(alpha = spec.highlight),
-                0.35f to Color.Transparent,
-                1f to Color.Transparent
-            )
-        )
-        .border(1.dp, spec.border, shape)
+        }
+    }
+
+    val resolved = glassShape ?: GlassShape(20.dp)
+
+    return this.glassPanel(
+        backdrop = backdrop,
+        shape = resolved,
+        style = styleFor(tone, dark),
+        fallback = Modifier.backgroundCompat(MiuixTheme.colorScheme.surfaceContainer),
+        shading = true,
+    )
+}
+
+/** 兜底填充：不依赖 backdrop 也能看见一块面板 */
+private fun Modifier.backgroundCompat(color: androidx.compose.ui.graphics.Color): Modifier =
+    this.then(androidx.compose.foundation.background(color))
+
+/**
+ * 创建一个用于抓取「玻璃背后内容」的 backdrop。
+ *
+ * 用法是两步：
+ * 1. 把 `Modifier.layerBackdrop(backdrop)` 挂在**内容容器**上（被玻璃盖住的那层）；
+ * 2. 把 `backdrop` 传给玻璃面板。
+ */
+@Composable
+fun rememberGlassBackdrop(): LayerBackdrop = rememberLayerBackdrop()
+
+/**
+ * 玻璃容器：官方材质 + 可选按压反馈。
+ *
+ * @param clickable 传非 null 时自动装官方 [Modifier.glassPress]，按下有回弹缩放。
+ */
+@Composable
+fun GlassContainer(
+    modifier: Modifier = Modifier,
+    cornerRadius: Dp = 20.dp,
+    tone: GlassTone = GlassTone.Regular,
+    dark: Boolean = LocalDarkTheme.current,
+    backdrop: LayerBackdrop? = null,
+    insideMargin: PaddingValues = PaddingValues(0.dp),
+    clickable: Boolean = false,
+    interactionSource: MutableInteractionSource? = null,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val shape = RoundedCornerShape(cornerRadius)
+    val source = interactionSource ?: remember { MutableInteractionSource() }
+
+    var m = modifier.glass(tone = tone, dark = dark, shape = shape, backdrop = backdrop)
+    if (clickable) {
+        m = m.glassPress(source, enabled = true)
+    }
+
+    Column(
+        modifier = m.padding(insideMargin),
+        content = content,
+    )
 }

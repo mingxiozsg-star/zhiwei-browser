@@ -98,8 +98,8 @@ fun ZhiweiLogo(size: Dp, animated: Boolean = false, modifier: Modifier = Modifie
                     .background(
                         Brush.sweepGradient(
                             listOf(
-                                Color(0x006EE7F9), Color(0xFF6EE7F9), Color(0x006EE7F9),
-                                Color(0xFFA5B4FC), Color(0x006EE7F9)
+                                Color(0x003482FF), Color(0xFF3482FF), Color(0x003482FF),
+                                Color(0xFF5D9BFF), Color(0x003482FF)
                             )
                         ),
                         CircleShape
@@ -116,7 +116,7 @@ fun ZhiweiLogo(size: Dp, animated: Boolean = false, modifier: Modifier = Modifie
         }
         Box(
             Modifier.fillMaxSize().clip(CircleShape)
-                .background(Brush.linearGradient(listOf(Color(0xFF4F46E5), Color(0xFF0EA5E9)))),
+                .background(Brush.linearGradient(listOf(Color(0xFF3482FF), Color(0xFF5D9BFF)))),
             contentAlignment = Alignment.Center
         ) {
             Text(
@@ -143,7 +143,7 @@ fun AnimatedGradientBackdrop(modifier: Modifier = Modifier) {
         modifier.drawBehind {
             drawRect(
                 Brush.linearGradient(
-                    listOf(Color(0xFF4338CA), Color(0xFF6D28D9), Color(0xFFBE185D)),
+                    listOf(Color(0xFF3482FF), Color(0xFF2C6FE0), Color(0xFF5D9BFF)),
                     start = Offset(0f, 0f),
                     end = Offset(size.width * (0.85f + 0.3f * t), size.height)
                 )
@@ -151,12 +151,12 @@ fun AnimatedGradientBackdrop(modifier: Modifier = Modifier) {
             val r = size.minDimension * 0.85f
             val c1 = Offset(size.width * (0.18f + 0.6f * t), size.height * 0.16f)
             drawCircle(
-                Brush.radialGradient(listOf(Color(0x59F0ABFC), Color(0x00F0ABFC)), center = c1, radius = r),
+                Brush.radialGradient(listOf(Color(0x593482FF), Color(0x003482FF)), center = c1, radius = r),
                 radius = r, center = c1
             )
             val c2 = Offset(size.width * (0.88f - 0.5f * t), size.height * 0.84f)
             drawCircle(
-                Brush.radialGradient(listOf(Color(0x4D67E8F9), Color(0x0067E8F9)), center = c2, radius = r * 0.9f),
+                Brush.radialGradient(listOf(Color(0x4D5D9BFF), Color(0x005D9BFF)), center = c2, radius = r * 0.9f),
                 radius = r * 0.9f, center = c2
             )
         }
@@ -379,7 +379,7 @@ fun UpdateCenterPage(progress: Float, vm: BrowserViewModel, onBack: (() -> Unit)
                             label,
                             fontSize = MiuixTheme.textStyles.button.fontSize * 1.1f,
                             fontWeight = FontWeight.Medium,
-                            color = Color(0xFF4338CA)
+                            color = Color(0xFF3482FF)
                         )
                     }
                 }

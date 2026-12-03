@@ -16,6 +16,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.java.myapplication.ui.theme.GlassTone
+import top.yukonga.miuix.kmp.blur.LayerBackdrop
 import com.java.myapplication.ui.theme.LocalDarkTheme
 import com.java.myapplication.ui.theme.glass
 import top.yukonga.miuix.kmp.basic.BasicComponent
@@ -28,6 +29,7 @@ import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.extended.ChevronForward
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.utils.PressFeedbackType
 
 /**
  * Miuix 版设置项组件集（液态玻璃版）。
@@ -69,6 +71,7 @@ fun MxSection(title: String) {
 fun MxGroup(
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    // 分组容器本身不可点，按压反馈交给内部的行（MxItem → BasicComponent 自带）。
     Card(
         modifier = Modifier
             .fillMaxWidth()
@@ -103,6 +106,11 @@ fun MxItem(
         title = title,
         summary = summary,
         modifier = Modifier.fillMaxWidth(),
+        // 必须把 onClick 透传给 BasicComponent，否则整行不可点。
+        // 之前这里漏了这一个参数，导致设置页所有 MxItem 全部点不动 ——
+        // BasicComponent 只有在 onClick != null 时才装 clickable，
+        // 尾部那个箭头只是装饰，不会让行变成可点。
+        onClick = onClick,
         // 图标走 BasicComponent 原生 startAction：由组件自己留位、对齐、跟 title
         // 基线，不再把 emoji 拼进 title 字符串（那是"左边空一大片"的老毛病）。
         startAction = icon?.let {
@@ -226,6 +234,7 @@ fun MxCard(
     glass: Boolean = false,
     tone: GlassTone = GlassTone.Regular,
     tint: Color? = null,
+    backdrop: LayerBackdrop? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     if (!glass) {
@@ -244,7 +253,7 @@ fun MxCard(
     Column(
         modifier = modifier
             .clip(shape)
-            .glass(tone, dark, shape)
+            .glass(tone, dark, shape, backdrop)
             .then(
                 if (tint != null) {
                     // 品牌色倾向叠在玻璃之上，仍保持半透明

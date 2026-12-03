@@ -63,8 +63,11 @@ import top.yukonga.miuix.kmp.icon.extended.Ok
 import top.yukonga.miuix.kmp.overlay.OverlayDialog
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
+// 旧版这里是 Material 2 的 Indigo500 + Cyan500（#3F51B5 / #00BCD4），
+// 那两个色和组件库的系统蓝完全不是一个体系，属于「旧残留」。
+// 统一改成 Miuix 默认 primary 的同色阶。
 private val BrandGradient = Brush.verticalGradient(
-    listOf(Color(0xFF3F51B5), Color(0xFF00BCD4))
+    listOf(Color(0xFF3482FF), Color(0xFF5D9BFF))
 )
 
 // ==================== 开屏动画 ====================

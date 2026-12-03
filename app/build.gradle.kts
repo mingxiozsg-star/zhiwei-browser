@@ -33,8 +33,8 @@ android {
         applicationId = "com.java.myapplication"
         minSdk = 24
         targetSdk = 35
-        versionCode = 23
-        versionName = "2.3.0"
+        versionCode = 24
+        versionName = "2.4.0"
         buildConfigField("String", "BUILD_TIME", "\"${SimpleDateFormat("yyyy-MM-dd HH:mm:ss").format(Date())}\"")
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
@@ -97,6 +97,10 @@ implementation(libs.androidx.material.icons)
     implementation(libs.miuix.ui)
     implementation(libs.miuix.icons)
     implementation(libs.miuix.preference)
+    // 官方液态玻璃材质：GlassCard / Modifier.glassPanel / Modifier.glassPress。
+    // 这是替掉自造仿玻璃的关键 —— 它走 miuix-blur 的 Backdrop 抓背景快照后做
+    // 真实模糊与折射，并自带按压回弹动效（glassPress），不是叠几层半透明渐变。
+    implementation(libs.miuix.glass)
     implementation(libs.navigationevent.compose)
 
     testImplementation(libs.junit)

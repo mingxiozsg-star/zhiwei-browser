@@ -2,6 +2,15 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
+    <!--
+        miuix-blur 的 AAR 在 uses-sdk 里写死 minSdkVersion=33，但只要合并进来就会
+        把整个应用的 minSdk 顶到 33，等于砍掉 24~32 的设备。
+        这里 override 掉该库声明的下限：它的 API 在运行时由
+        isRuntimeShaderSupported()（Build.VERSION.SDK_INT >= TIRAMISU）自己判断，
+        glassPanel 也提供了完整 fallback 分支，所以低版本是安全降级而不是崩溃。
+    -->
+    <uses-sdk tools:overrideLibrary="top.yukonga.miuix.kmp.blur" />
+
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE"

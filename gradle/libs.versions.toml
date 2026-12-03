@@ -1,6 +1,6 @@
 [versions]
 agp = "9.4.1"
-kotlin = "2.5.0"
+kotlin = "2.4.21"
 coreKtx = "1.10.1"
 junit = "4.13.2"
 junitVersion = "1.1.5"
@@ -18,10 +18,13 @@ webkit = "1.12.1"
 zxing = "4.3.0"
 # Miuix：Compose Multiplatform 的 MIUI / HyperOS 风格组件库。
 # 所有模块的 AAR 元数据都要求 minCompileSdk=37.2（0.9.5 起如此），compileSdk 必须 ≥37。
-# 0.9.5-rc04 是当前最新发布版：Kotlin 2.5.0 + Compose 1.13.0。
-# 选它而不是 0.9.4 的原因：只有 0.9.5 才有官方 miuix-glass 模块
-# （GlassCard / GlassPanel / glassPress），可以替掉我们自造的仿玻璃。
-miuix = "0.9.5-rc04"
+# 选 0.9.5-rc02 而不是更新的 rc03/rc04，原因很具体：
+# 从 0.9.5-rc03 起 miuix-icons 这个构件被改名成了 miuix-icons-symbol，
+# 而本项目几十个文件都是 `import ...miuix.kmp.icon.extended.XxxIcon`，改名后全部失效。
+# rc02 是最后一个仍发布 miuix-icons 的版本，同时已经带官方 miuix-glass 模块
+# （glassPanel / glassPress / GlassCard），可以替掉我们自造的仿玻璃。
+# rc02 要求 Kotlin 2.4.21（与本项目一致）、Compose foundation 1.13.0-rc01。
+miuix = "0.9.5-rc02"
 
 [libraries]
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }

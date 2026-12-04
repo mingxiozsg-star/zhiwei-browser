@@ -35,9 +35,9 @@ jobs:
 
       - name: Remove local-only gradle properties
         run: sed -i '/aapt2FromMavenOverride/d;/aapt2.process.daemon/d' gradle.properties
-      # Miuix 全系要求 minCompileSdk=37，runner 预装 SDK 里没有 37，必须显式安装。
-      # 用 runner 自带的 cmdline-tools 直接装，避免第三方 action 版本失效导致整条流水线挂掉。
-      - name: Install Android platform 37
+      # Miuix 0.9.5 要求 minCompileSdk=37.2（次版本 2），runner 预装 SDK 里没有，必须显式装。
+      # 用 runner 自带 cmdline-tools 直接装，避免第三方 action 版本失效导致整条流水线挂掉。
+      - name: Install Android platform 37.2
         run: |
           SDK="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/usr/local/lib/android/sdk}}"
           echo "SDK=$SDK"
@@ -47,12 +47,16 @@ jobs:
             echo "::error::sdkmanager not found; cannot install platform 37"
             exit 1
           fi
+          # compileSdk { version = 37; minorApiLevel = 2 } 对应目录名 android-37.2
+          yes | "$SDKMGR" --install "platforms;android-37.2" >/dev/null || true
+          # 兜底：装不上就试 37.0 / 37，再软链成 37.2
           yes | "$SDKMGR" --install "platforms;android-37.0" >/dev/null || true
-          # AGP 解析 compileSdk=37 时既可能找 android-37，也可能找 android-37.0。
-          # 两个都备好：优先装正式 platform，失败就把 37.0 目录软链成 37。
           yes | "$SDKMGR" --install "platforms;android-37" >/dev/null || true
-          if [ -d "$SDK/platforms/android-37.0" ] && [ ! -d "$SDK/platforms/android-37" ]; then
-            ln -s "$SDK/platforms/android-37.0" "$SDK/platforms/android-37"
+          if [ ! -d "$SDK/platforms/android-37.2" ]; then
+            SRC=""
+            [ -d "$SDK/platforms/android-37.0" ] && SRC="$SDK/platforms/android-37.0"
+            [ -z "$SRC" ] && [ -d "$SDK/platforms/android-37" ] && SRC="$SDK/platforms/android-37"
+            if [ -n "$SRC" ]; then ln -s "$SRC" "$SDK/platforms/android-37.2"; fi
           fi
           ls "$SDK/platforms"
       - name: Build Release APK

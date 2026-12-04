@@ -1,5 +1,6 @@
 package com.java.myapplication.ui.theme
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
@@ -104,7 +105,7 @@ fun Modifier.glass(
 
 /** 兜底填充：不依赖 backdrop 也能看见一块面板 */
 private fun Modifier.backgroundCompat(color: androidx.compose.ui.graphics.Color): Modifier =
-    this.then(androidx.compose.foundation.background(color))
+    this.background(color)
 
 /**
  * 创建一个用于抓取「玻璃背后内容」的 backdrop。

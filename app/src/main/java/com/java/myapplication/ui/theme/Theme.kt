@@ -7,6 +7,7 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.staticCompositionLocalOf
+import top.yukonga.miuix.kmp.blur.LayerBackdrop
 
 /**
  * Material3 色板 —— 与 Miuix 默认色板对齐（系统蓝 + 中性灰）。
@@ -59,6 +60,18 @@ private val LightColorScheme = lightColorScheme(
  * 默认跟随系统。
  */
 val LocalDarkTheme = staticCompositionLocalOf { false }
+
+/**
+ * 全局玻璃 backdrop。
+ *
+ * 官方 miuix-glass 的机制是：先把「玻璃背后那层内容」用 Modifier.layerBackdrop
+ * 抓成一张快照，再让 Modifier.glassPanel 对快照做模糊与折射。如果不挂
+ * layerBackdrop，backdrop 就永远是 null，所有玻璃都会静默走 fallback，
+ * 退化成一块不透明的 surfaceContainer —— 看起来就像「没有玻璃」。
+ *
+ * 所以在根容器统一创建一次，向下传给每个玻璃面板。
+ */
+val LocalGlassBackdrop = staticCompositionLocalOf<LayerBackdrop?> { null }
 
 @Composable
 fun MyApplicationTheme(

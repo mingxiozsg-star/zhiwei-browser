@@ -79,23 +79,23 @@ fun Modifier.glass(
     shape: Shape = RoundedCornerShape(20.dp),
     backdrop: LayerBackdrop? = null,
 ): Modifier {
-    val glassShape = remember(shape) {
-        // RoundedCornerShape 的四个属性本身就是 CornerSize，可直接喂给 GlassShape
-        (shape as? RoundedCornerShape)?.let {
-            GlassShape(
-                topStart = it.topStart,
-                topEnd = it.topEnd,
-                bottomEnd = it.bottomEnd,
-                bottomStart = it.bottomStart,
-                smoothing = 0.6f,
-            )
-        }
+    val resolved = remember(shape) {
+        // GlassShape 只有「四个 CornerSize」这一个构造函数，没有单 Dp 的重载，
+        // 所以不能写 GlassShape(20.dp)，必须从 RoundedCornerShape 逐角搬。
+        val r = shape as? RoundedCornerShape ?: RoundedCornerShape(20.dp)
+        GlassShape(
+            topStart = r.topStart,
+            topEnd = r.topEnd,
+            bottomEnd = r.bottomEnd,
+            bottomStart = r.bottomStart,
+            smoothing = 0.6f,
+    )
     }
 
-    val resolved = glassShape ?: GlassShape(20.dp)
-
+    // 调用方没传时用根容器注入的那一份；两者都空时才真正走 fallback 填充
+    val resolvedBackdrop = backdrop ?: LocalGlassBackdrop.current
     return this.glassPanel(
-        backdrop = backdrop,
+        backdrop = resolvedBackdrop,
         shape = resolved,
         style = styleFor(tone, dark),
         fallback = Modifier.backgroundCompat(MiuixTheme.colorScheme.surfaceContainer),

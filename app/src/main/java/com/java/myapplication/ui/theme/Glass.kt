@@ -13,7 +13,6 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import top.yukonga.miuix.kmp.blur.LayerBackdrop
-import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
 import top.yukonga.miuix.kmp.glass.glassPanel
 import top.yukonga.miuix.kmp.glass.glassPress
 import top.yukonga.miuix.kmp.material.GlassShape
@@ -29,8 +28,11 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
  * 只是个「看起来像玻璃的色块」。
  *
  * 现在全部改为官方 miuix-glass：
- *  - 背后内容由 [rememberLayerBackdrop] + [Modifier.layerBackdrop] 抓成快照，
- *    [Modifier.glassPanel] 对快照做**真实的模糊与折射**（走 AGSL 运行时着色器）；
+ *  - [Modifier.glassPanel] 会对传入的 backdrop 快照做真实的模糊与折射（AGSL 着色器）。
+ *    **但本项目不自行挂 backdrop**：官方要求快照必须排除玻璃宿主自身
+ *    （"the backdrop must exclude the sheet host and its scrim"），而在根容器
+ *    统一挂会让玻璃被录进自己的快照，形成采样自身 → 渲染递归。
+ *    因此调用方不传时 backdrop 为 null，稳定走下面的 fallback 实心填充；
  *  - 材质参数用官方 [GlassStyles]（Thin / Regular / Bold 对应不同厚度）；
  *  - 按键反馈用官方 [Modifier.glassPress]（按下去有回弹缩放）；
  *  - 设备不支持运行时着色器（Android < 13）时，glassPanel 自动走 fallback
@@ -69,8 +71,8 @@ private fun styleFor(tone: GlassTone, dark: Boolean) = when (tone) {
 /**
  * 给任意容器套上官方液态玻璃。
  *
- * [backdrop] 来自 [rememberGlassBackdrop]；传 null 时自动降级为玻璃面板的
- * fallback 填充（纯色 surfaceContainer），不会出现「透明到看不见」。
+ * [backdrop] 由调用方决定；不传时保持 null，glassPanel 内部走 fallback 填充
+ * （纯色 surfaceContainer），不会出现「透明到看不见」。
  */
 @Composable
 fun Modifier.glass(
@@ -92,10 +94,11 @@ fun Modifier.glass(
     )
     }
 
-    // 调用方没传时用根容器注入的那一份；两者都空时才真正走 fallback 填充
-    val resolvedBackdrop = backdrop ?: LocalGlassBackdrop.current
+    // 不接管 backdrop：把它挂在根容器上会让玻璃自己也被录进快照，
+    // 形成 backdrop 采样自身 → 渲染线程无限递归（v2.4.0 启动崩溃原因）。
+    // 因此这里原样透传，调用方不传时恒为 null，glassPanel 内部走 fallback。
     return this.glassPanel(
-        backdrop = resolvedBackdrop,
+        backdrop = backdrop,
         shape = resolved,
         style = styleFor(tone, dark),
         fallback = Modifier.backgroundCompat(MiuixTheme.colorScheme.surfaceContainer),
@@ -106,16 +109,6 @@ fun Modifier.glass(
 /** 兜底填充：不依赖 backdrop 也能看见一块面板 */
 private fun Modifier.backgroundCompat(color: androidx.compose.ui.graphics.Color): Modifier =
     this.background(color)
-
-/**
- * 创建一个用于抓取「玻璃背后内容」的 backdrop。
- *
- * 用法是两步：
- * 1. 把 `Modifier.layerBackdrop(backdrop)` 挂在**内容容器**上（被玻璃盖住的那层）；
- * 2. 把 `backdrop` 传给玻璃面板。
- */
-@Composable
-fun rememberGlassBackdrop(): LayerBackdrop = rememberLayerBackdrop()
 
 /**
  * 玻璃容器：官方材质 + 可选按压反馈。

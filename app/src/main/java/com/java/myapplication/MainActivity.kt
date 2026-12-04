@@ -43,11 +43,8 @@ import com.java.myapplication.ui.ScanScreen
 import com.java.myapplication.ui.SettingsScreen
 import com.java.myapplication.ui.openExternal
 import com.java.myapplication.ui.SplashScreen
-import com.java.myapplication.ui.theme.LocalGlassBackdrop
 import com.java.myapplication.ui.theme.MyApplicationTheme
-import com.java.myapplication.ui.theme.rememberGlassBackdrop
 import androidx.compose.runtime.CompositionLocalProvider
-import top.yukonga.miuix.kmp.blur.layerBackdrop
 
 class MainActivity : ComponentActivity() {
 
@@ -168,10 +165,7 @@ class MainActivity : ComponentActivity() {
                     // 是纯黑，任何没有自绘背景的页面（设置、下载、扩展页…）都会整片发黑。
                     // 这里只铺 Miuix 官方背景色，不加任何自造的光斑/渐变 ——
                     // 之前铺品牌色光斑会让底色透进每一页，观感上就是"哪儿都有它"。
-                    // 官方 miuix-glass 的 backdrop：挂在根容器上，供所有玻璃面板取用。
-                    val glassBackdrop = rememberGlassBackdrop()
-                    CompositionLocalProvider(LocalGlassBackdrop provides glassBackdrop) {
-                    Box(Modifier.fillMaxSize().background(MiuixTheme.colorScheme.background).layerBackdrop(glassBackdrop)) {
+                    Box(Modifier.fillMaxSize().background(MiuixTheme.colorScheme.background)) {
                         Box(Modifier.fillMaxSize()) {
                 AnimatedContent(
                     targetState = screen,
@@ -310,7 +304,6 @@ class MainActivity : ComponentActivity() {
                 // "menuOpen 明明变成 true，屏幕却什么都没弹出"的现象。
                 top.yukonga.miuix.kmp.utils.MiuixPopupUtils.MiuixPopupHost()
                         }
-                    }
                     }
                 }
             }

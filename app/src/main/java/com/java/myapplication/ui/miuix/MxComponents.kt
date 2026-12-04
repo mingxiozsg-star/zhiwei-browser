@@ -16,7 +16,6 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.java.myapplication.ui.theme.GlassTone
-import com.java.myapplication.ui.theme.LocalGlassBackdrop
 import top.yukonga.miuix.kmp.blur.LayerBackdrop
 import com.java.myapplication.ui.theme.LocalDarkTheme
 import com.java.myapplication.ui.theme.glass
@@ -250,13 +249,13 @@ fun MxCard(
     }
 
     val dark = LocalDarkTheme.current
-    // 没显式传 backdrop 时，用根容器注入的那一份（CompositionLocal 只能在函数体内读）
-    val resolvedBackdrop = backdrop ?: LocalGlassBackdrop.current
+    // 不接管 backdrop：交给调用方决定，不传时为 null，玻璃走 fallback 实心填充。
+    // （自建 backdrop 会让面板采样到自身，导致渲染递归，见 Glass.kt 注释）
     val shape = RoundedCornerShape(cornerRadius)
     Column(
         modifier = modifier
             .clip(shape)
-            .glass(tone, dark, shape, resolvedBackdrop)
+            .glass(tone, dark, shape, backdrop)
             .then(
                 if (tint != null) {
                     // 品牌色倾向叠在玻璃之上，仍保持半透明

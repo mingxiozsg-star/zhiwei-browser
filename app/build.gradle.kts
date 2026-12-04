@@ -9,13 +9,12 @@ plugins {
 
 android {
     namespace = "com.java.myapplication"
-    // Miuix 0.9.5 全部模块的 AAR 元数据要求 minCompileSdk=37.2（次版本 2），
-    // 只写 37 会被 checkReleaseAarMetadata 拒绝，必须显式带上 minorApiLevel。
+    // Miuix 0.9.5 全部模块的 AAR 元数据要求 minCompileSdk=37 + minCompileMinorSdk=2，
+    // 只写 compileSdk = 37 会被 checkReleaseAarMetadata 拒绝。
+    // AGP 9.4 把主次版本拆成两个独立属性，没有 compileSdk { minorApiLevel } 这种块写法。
+    compileSdk = 37
+    compileSdkMinor = 2
     // targetSdk 暂留 35：抬高会引入强制边到边等行为变更，与这次「换界面」不是一回事，分开做。
-    compileSdk {
-        version = 37
-        minorApiLevel = 2
-    }
 
     // 发布签名凭据（keystore.properties 已被 gitignore）
     val keystoreProps = Properties().apply {
